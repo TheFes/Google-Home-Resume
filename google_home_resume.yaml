@@ -1116,7 +1116,7 @@ script:
           }}
         timeout: "00:00:30"
         continue_on_timeout: false
-      - alias: "Determine target for service calls"
+      - alias: "Determine target for actions"
         variables:
           target: >
             {{
