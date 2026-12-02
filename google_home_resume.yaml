@@ -106,7 +106,7 @@ script:
               for_each: "{{ groups_existing }}"
               sequence:
                 - alias: "Remove one group"
-                  service: group.remove
+                  action: group.remove
                   data:
                     object_id: "{{ states[repeat.item].object_id }}"
       - alias: "Set based on other scripts"
@@ -131,7 +131,7 @@ script:
                 error: true
           - conditions: "{{ not (event_script or automation) and no_action_count > 0 }}"
             sequence:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   level: "warning"
                   logger: "{{ this.entity_id }}"
@@ -143,12 +143,12 @@ script:
           {{ integration_entities('spotcast') | map('config_entry_id') | reject('none') | unique | list | count > 1 }}
         then:
           - alias: "Refresh the Spotify accounts (this also refreshes the Spotify Connect devices)"
-            service: homeassistant.update_entity
+            action: homeassistant.update_entity
             continue_on_error: true
             target:
               entity_id: "{{ integration_entities('spotcast') | select('match', 'sensor\\.') | select('has_value') | list }}"
           - alias: "Write the new state of the Spotcast Spotify Connect devices"
-            service: homeassistant.update_entity
+            action: homeassistant.update_entity
             continue_on_error: true
             target:
               entity_id: "{{ integration_entities('spotcast') | select('match', 'media_player\\.') | select('has_value') | list }}"
@@ -436,7 +436,7 @@ script:
                 | list
             }}
       - alias: "Create group with entities for which the script is active"
-        service: group.set
+        action: group.set
         data:
           object_id: resume_script_active_ghresume_{{ context.id | lower }}
           name: "Entities currently active with Google Home Resume script"
@@ -449,7 +449,7 @@ script:
         if: "{{ iif(resume_this_action is defined and resume_this_action,false,true) }}"
         then:
           - alias: "Create group entities with resume_this_action to false"
-            service: group.set
+            action: group.set
             data:
               object_id: resume_action_false_ghresume_{{ context.id | lower }}
               name: "Entities with actions which should not be resumed"
@@ -463,7 +463,7 @@ script:
           {{ target_no_volume | count > 0 }}
         then:
           - alias: "Turn non playing entities on"
-            service: media_player.turn_on
+            action: media_player.turn_on
             continue_on_error: true
             target:
               entity_id: "{{ target_no_volume }}"
@@ -500,7 +500,7 @@ script:
               | count > 0
           }}
         then:
-          - service: ytube_music_player.call_method
+          - action: ytube_music_player.call_method
             data:
               entity_id: >
                 {{
@@ -584,7 +584,7 @@ script:
                 }}
               then:
                 - alias: "Stop all targets which are playing"
-                  service: media_player.media_stop
+                  action: media_player.media_stop
                   target:
                     entity_id: "{{ expand(media_entities) | selectattr('state', 'eq', 'playing') | map(attribute='entity_id') | list }}"
                 - alias: "Wait until they are all stopped"
@@ -594,7 +594,7 @@ script:
                 - conditions: "{{ volume_set }}"
                   sequence:
                     - alias: "Apply TTS volume"
-                      service: media_player.volume_set
+                      action: media_player.volume_set
                       target:
                         entity_id: >
                           {{
@@ -612,7 +612,7 @@ script:
                 - conditions: "{{ tts and screen }}"
                   sequence:
                     - alias: "Call TTS for screen script"
-                      service: script.turn_on
+                      action: script.turn_on
                       target:
                         entity_id: script.google_home_resume_helper
                       data:
@@ -624,7 +624,7 @@ script:
                           picture_url: "{{ extra.screen_tts.get('picture_url', '') }}"
                           action_type: tts
                       continue_on_error: true
-            - service: "{{ service_call.get('action') or service_call.get('service') }}"
+            - action: "{{ service_call.get('action') or service_call.get('service') }}"
               target: >
                 {%- if screen and tts %}
                   {{ dict(entity_id = settings.dummy_player) }}
@@ -639,7 +639,7 @@ script:
               if: "{{ wait_set }}"
               then:
                 - wait_for_trigger:
-                    - platform: event
+                    - trigger: event
                       event_type: state_changed
                       event_data:
                         entity_id: "{{ cast_target[0] }}"
@@ -664,7 +664,7 @@ script:
               variables:
                 player: "{{ player_data | selectattr('entity_id', 'eq', repeat.item) | join }}"
             - alias: "Start perform resume script"
-              service: script.turn_on
+              action: script.turn_on
               target:
                 entity_id: script.google_home_resume_helper
               data:
@@ -698,7 +698,7 @@ script:
           for_each: "{{ groups_to_remove }}"
           sequence:
             - alias: "Remove group"
-              service: group.remove
+              action: group.remove
               data:
                 object_id: >
                   {{ states[repeat.item].object_id }}
@@ -747,7 +747,7 @@ script:
                       current_volume: "{{ state_attr(player.entity_id, 'volume_level') | round(2, default=0.0) }}"
                       data_volume: "{{ player.get('volume_level', 0.0) | round(2) }}"
                   - alias: "Add entity to the restore active group"
-                    service: group.set
+                    action: group.set
                     data:
                       object_id: resume_active_ghresume_{{ context.id | lower }}
                       name: "Entities which will be resumed by the Google Home Resume script"
@@ -775,7 +775,7 @@ script:
                           for_each: "{{ player.members if player.type == 'group' else [ player.entity_id ] }}"
                           sequence:
                             - alias: "Set volume back to old state"
-                              service: media_player.volume_set
+                              action: media_player.volume_set
                               target:
                                 entity_id: "{{ repeat.item }}"
                               data:
@@ -789,7 +789,7 @@ script:
                     if: "{{ player.type == 'screen' and not resume }}"
                     then:
                       - alias: "Turn Google Home off to return to idle mode (photo display)"
-                        service: media_player.turn_off
+                        action: media_player.turn_off
                         target:
                           entity_id: "{{ player.entity_id }}"
                   - alias: "Resume needed?"
@@ -818,7 +818,7 @@ script:
                           - alias: "BBC?"
                             conditions: "{{ bbc }}"
                             sequence:
-                              - service: media_player.play_media
+                              - action: media_player.play_media
                                 target:
                                   entity_id: "{{ player.entity_id }}"
                                 data:
@@ -846,7 +846,7 @@ script:
                                     if: "{{ wait.completed }}"
                                     then: &seek
                                       - alias: "Seek"
-                                        service: media_player.media_seek
+                                        action: media_player.media_seek
                                         target:
                                           entity_id: "{{ player.entity_id }}"
                                         data:
@@ -857,7 +857,7 @@ script:
                             sequence:
                               - variables:
                                   player_ytube: "{{ player.yt_player }}"
-                              - service: ytube_music_player.call_method
+                              - action: ytube_music_player.call_method
                                 data:
                                   entity_id: "{{ player_ytube }}"
                                   command: interrupt_resume
@@ -872,7 +872,7 @@ script:
                             conditions: "{{ player.type == 'screen' and youtube }}"
                             sequence:
                               - alias: "Play video"
-                                service: media_player.play_media
+                                action: media_player.play_media
                                 target:
                                   entity_id: "{{ player.entity_id }}"
                                 data:
@@ -892,7 +892,7 @@ script:
                             conditions: "{{ spotify }}"
                             sequence:
                               - alias: "Resume Spotify using Spotcast"
-                                service: spotcast.transfer_playback
+                                action: spotcast.transfer_playback
                                 data: >
                                   {%- set data = dict(media_player=dict(entity_id=player.entity_id)) %}
                                   {%- set account = player.get('spotcast', '') %}
@@ -917,7 +917,7 @@ script:
                                     images:
                                       - url: "{{ picture_url }}"
                               - alias: "Resume stream"
-                                service: media_player.play_media
+                                action: media_player.play_media
                                 target:
                                   entity_id: "{{ player.entity_id }}"
                                 data:
@@ -945,7 +945,7 @@ script:
                                     images:
                                       - url: "{{ picture_url }}"
                               - alias: "Resume stream"
-                                service: media_player.play_media
+                                action: media_player.play_media
                                 target:
                                   entity_id: "{{ player.entity_id }}"
                                 data:
@@ -961,7 +961,7 @@ script:
                                 if: "{{ wait.completed }}"
                                 then:
                                   - alias: "Play (avoids long delay)"
-                                    service: media_player.media_play
+                                    action: media_player.media_play
                                     target:
                                       entity_id: "{{ player.entity_id }}"
                   - alias: "Check if resume_action_false group exists"
@@ -969,7 +969,7 @@ script:
                       {{ integration_entities('group') | select('search', 'resume_action_false_ghresume_' ~ context.id | lower) | list | count > 0 }}
                     then:
                       - alias: "Remove entity + members from group"
-                        service: group.set
+                        action: group.set
                         data:
                           object_id: resume_action_false_ghresume_{{ context.id | lower }}
                           name: "Entities with actions which should not be resumed"
@@ -978,7 +978,7 @@ script:
                             {%- set current = state_attr('group.resume_action_false_ghresume_' ~ context.id | lower, 'entity_id') %}
                             {{ iif(current == none, [], current) | reject('in', [player.entity_id] + player.members) | list }}
                   - alias: "Remove entity + members from group"
-                    service: group.set
+                    action: group.set
                     data:
                       object_id: resume_active_ghresume_{{ context.id | lower }}
                       name: "Entities which will be resumed by the Google Home Resume script"
@@ -988,7 +988,7 @@ script:
                         {%- set current = state_attr(g, 'entity_id') %}
                         {{ iif(current == none, [], current) | reject('in', [player.entity_id] + player.members) | list }}
                   - alias: "Remove entity + members from group"
-                    service: group.set
+                    action: group.set
                     data:
                       object_id: resume_script_active_ghresume_{{ context.id | lower }}
                       name: "Entities currently active with Google Home Resume script"
@@ -1003,7 +1003,7 @@ script:
             then:
               - alias: "Wait for script to finish"
                 wait_for_trigger:
-                  - platform: event
+                  - trigger: event
                     event_type: script_finished_{{ context.id | lower }}
                 timeout: "{{ max_runtime }}"
               - if: "{{ wait.trigger is none }}"
@@ -1012,7 +1012,7 @@ script:
         else:
           - alias: "Wait for TTS to be sent to dummy player"
             wait_for_trigger:
-              - platform: event
+              - trigger: event
                 event_type: call_service
                 event_data:
                   domain: media_player
@@ -1021,7 +1021,7 @@ script:
                     media_content_type: music
                     entity_id: "{{ [ dummy_player ] }}"
           - alias: "Send TTS message with picture"
-            service: media_player.play_media
+            action: media_player.play_media
             target: "{{ target }}"
             data:
               media_content_id: "{{ wait.trigger.event.data.service_data.media_content_id }}"
@@ -1069,7 +1069,7 @@ script:
               | count > 0
           }}
         then:
-          - service: ytube_music_player.call_method
+          - action: ytube_music_player.call_method
             data:
               entity_id: >
                 {{
@@ -1107,7 +1107,7 @@ script:
               {{ [ target ] }}
             {%- endif %}
       - alias: "Stop ambient sound"
-        service: media_player.media_stop
+        action: media_player.media_stop
         target:
           entity_id: "{{ target }}"
       - alias: "Wrong actions provided"
@@ -1118,7 +1118,7 @@ script:
                 error: true
           - conditions: "{{ no_action_count > 0 }}"
             sequence:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   level: "warning"
                   logger: "{{ this.entity_id }}"
@@ -1130,7 +1130,7 @@ script:
         if: "{{ use_resume if use_resume is defined else true }}"
         then:
           - alias: "Send actions using Google Home Resume script"
-            service: script.turn_on
+            action: script.turn_on
             target:
               entity_id: script.google_home_resume
             data:
@@ -1190,7 +1190,7 @@ script:
                     - alias: "Variables for specific media_player"
                       variables:
                         player: "{{ player_data | selectattr('entity_id', 'eq', repeat.item) | join }}"
-                    - service: script.turn_on
+                    - action: script.turn_on
                       target:
                         entity_id: script.google_home_resume_helper
                       data:
@@ -1226,14 +1226,14 @@ script:
                       {%- else %}
                         {{ data }}
                       {%- endif %}
-                - service: "{{ repeat.item.get('action') or repeat.item.get('service') }}"
+                - action: "{{ repeat.item.get('action') or repeat.item.get('service') }}"
                   target: "{{ repeat.item.get('target', { 'entity_id': target_list}) }}"
                   data: "{{ data }}"
       - alias: "Volume defined"
         if: "{{ volume is defined and iif(volume) }}"
         then:
           - alias: "Apply volume"
-            service: media_player.volume_set
+            action: media_player.volume_set
             target:
               entity_id: "{{ target_list }}"
             data:
@@ -1377,7 +1377,7 @@ script:
                       | count > 0
                   }}
                 then:
-                  - service: ytube_music_player.call_method
+                  - action: ytube_music_player.call_method
                     data:
                       entity_id: >
                         {{ player_data
@@ -1414,7 +1414,7 @@ script:
                     {%- else %}
                       []
                     {%- endif %}
-              - service: media_player.turn_off
+              - action: media_player.turn_off
                 target:
                   entity_id: "{{ (integration_entities('cast') | select('in', target_list) | list + also_stop_list) | unique | list }}"
           - conditions: "{{ resume if resume is defined else false }}"
@@ -1438,7 +1438,7 @@ script:
                 if: "{{ players_to_resume | count > 0 }}"
                 then:
                   - alias: "Resume players"
-                    service: script.turn_on
+                    action: script.turn_on
                     target:
                       entity_id: script.google_home_resume
                     data:
@@ -1456,8 +1456,8 @@ script:
 
 # Template sensor to store the data for the event script
 template:
-  - trigger:
-      - platform: event
+  - triggers:
+      - trigger: event
         event_type: "store_data"
     binary_sensor:
       - unique_id: 14f08591-c1ba-4364-8335-054eb5d0a822
@@ -1475,8 +1475,8 @@ automation:
     id: 417395bc-bd64-40a3-b20a-9062d426a01f
     mode: parallel
     max_exceeded: silent
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         enabled: true
         event_type: call_service
         event_data:
@@ -1485,7 +1485,7 @@ automation:
         variables:
           announce_volume: "{{ (state_attr('script.google_home_resume', 'settings') or {}).get('announce_volume_automation') }}"
         id: play
-      - platform: event
+      - trigger: event
         enabled: true
         event_type: call_service
         event_data:
@@ -1502,7 +1502,7 @@ automation:
         {%- set speaker_groups = settings.get('speaker_groups') | default({}, true) %}
         {%- set members = speaker_groups.items() | selectattr('0', 'in', e) | map(attribute='1') | sum(start=[]) %}
         {{ e + members }}
-    condition:
+    conditions:
       - alias: "Check if automation in enabled in script settings"
         condition: template
         value_template: "{{ (settings or {}).get('enable_automation', true) is not false }}"
@@ -1512,7 +1512,7 @@ automation:
       - alias: "Check if dashboard resume is enabled in case of dashboard cast trigger"
         condition: template
         value_template: "{{ trigger.id == 'play' or (settings or {}).get('dashboard_cast', true) is not false }}"
-    action:
+    actions:
       - alias: "Make sure settings is a dictionary"
         variables:
           settings: "{{ settings | default({}, true) }}"
@@ -1536,7 +1536,7 @@ automation:
               for_each: "{{ groups_existing }}"
               sequence:
                 - alias: "Remove one group"
-                  service: group.remove
+                  action: group.remove
                   data:
                     object_id: "{{ states[repeat.item].object_id }}"
       - alias: "Check if target is already being resumed on in a group which is already being resumed"
@@ -1577,7 +1577,7 @@ automation:
         if: >
           {{ player_data | selectattr('entity_id', 'in', target_list) | selectattr('yt_player', 'defined') | list | count > 0 }}
         then:
-          - service: ytube_music_player.call_method
+          - action: ytube_music_player.call_method
             data:
               entity_id: >
                 {{ player_data | selectattr('entity_id', 'in', target_list) | selectattr('yt_player', 'defined') | map(attribute='yt_player') | list }}
@@ -1587,7 +1587,7 @@ automation:
           - wait_template: "{{ is_state(entities | first, 'idle') }}"
             timeout: "00:00:10"
           - alias: Set volume for announcement
-            service: media_player.volume_set
+            action: media_player.volume_set
             target:
               entity_id: "{{ entities }}"
             data:
@@ -1598,7 +1598,7 @@ automation:
         condition: template
         value_template: *group_check
       - alias: Send actions using Google Home Resume script
-        service: script.turn_on
+        action: script.turn_on
         target:
           entity_id: script.google_home_resume
         data:
