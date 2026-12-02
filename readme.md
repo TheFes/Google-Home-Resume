@@ -21,9 +21,9 @@
     - [Install the package](#install-the-package)
     - [Script Settings](#script-settings)
     - [Spotify resume](#spotify-resume)
-      - [One Spotify Account](#one-spotify-account)
-        - [Multiple accounts](#multiple-accounts)
-          - [Example:](#example)
+      - [One Spotify account](#one-spotify-account)
+      - [Multiple Spotify accounts](#multiple-spotify-accounts)
+      - [Updating from the old Spotcast version](#updating-from-the-old-spotcast-version)
     - [YouTube Music resume](#youtube-music-resume)
     - [Dummy player for TTS with picture and text](#dummy-player-for-tts-with-picture-and-text)
   - [Description of scripts](#description-of-scripts)
@@ -53,6 +53,39 @@ See [here](docs/google_home_resume.md#how-to-use-the-script) for instructions ho
 ___
 
 ## Latest version
+
+### 2026.12.0
+
+#### 🚨 BREAKING
+
+* Spotify resume now requires [Spotcast](https://github.com/Mincka/spotcast) version 6 or newer, the maintained fork by [Mincka](https://github.com/Mincka). The old Spotcast repository is no longer maintained, and support for older Spotcast versions (`spotcast.start`) is removed. See [Spotify resume](#spotify-resume) for the setup.
+* The `primary_spotcast` setting is removed, the account playing on a speaker is now detected automatically. You can remove it from your settings.
+* Home Assistant 2024.10 or newer is required (Spotify resume needs the version Spotcast requires).
+
+#### 🌟 IMPROVEMENTS
+
+* The Spotify account playing on a speaker is detected using the Spotify Connect devices of Spotcast. This now also works for the Google Home Voice script, the Google Home Event script and the automation.
+* Spotify data is refreshed by updating the Spotcast entities, instead of reloading Spotcast.
+* Speakers are also matched to Spotify Connect devices on the device name, and the matching is case insensitive, so the entity name in Home Assistant no longer needs to match the name in the Google Home app ([#23](https://github.com/TheFes/Google-Home-Resume/issues/23)).
+* Use `action`, `triggers`, `conditions` and `actions` everywhere in the package.
+* Added tests for the templates in the package, which run on every change in this repository.
+
+#### 🐛 BUG FIXES
+
+* Speakers which were already being resumed by another run of the script were not detected, so the second run could store and resume the TTS message of the first run.
+* `resume_this_action: false` had no effect.
+* The resume of one speaker could remove all other speakers from the group of entities which should not be resumed.
+* Speakers which became `unavailable` after a `wait` action were not seen as finished.
+* The Google Home Voice script failed for actions using `action:` instead of `service:` with `use_resume: false` and `target_variable`.
+* The automation stopped working if all settings were removed from the package.
+* The automation could wait forever if the speaker never became idle before setting the announcement volume.
+
+### 2025.5.0
+
+#### 🐛 BUG FIXES
+
+* Fix adding a target provided in `extra` in an action
+* Fix resume of BBC casting
 
 ### 2024.9.0
 
@@ -90,8 +123,8 @@ ___
 
 ## Requirements
 
-* Home Assistant version 2022.5 because the new script features introduced in that version are used.
-* For Spotify resume Spotcast and the Spotify integration are requiresd. See the [relevant section](#spotify-resume) in the setup instructions.
+* Home Assistant version 2024.10 or newer.
+* For Spotify resume [Spotcast](https://github.com/Mincka/spotcast) (version 6 or newer) is required. See the [relevant section](#spotify-resume) in the setup instructions.
 * For YouTube Music Ytube Music Player is required. See the [relevant section](#youtube-music-resume) in the setup instructions.
 
 ___
@@ -117,18 +150,18 @@ Make sure to add these `voice_settings` in a way that the current settings are s
 ```yaml
 ## correct
 settings: &settings
-  primary_spotcast: john_doe
+  default_volume_level: 0.25
 voice_settings: &voice_settings
 
 ## also correct
 voice_settings: &voice_settings
 settings: &settings
-  primary_spotcast: john_doe
+  default_volume_level: 0.25
 
 ## not correct
 settings: &settings
 voice_settings: &voice_settings
-  primary_spotcast: john_doe
+  default_volume_level: 0.25
 ```
 
 ### Install the package
@@ -149,67 +182,44 @@ You can perform the steps above using a file editor (like [Visual Studio Code Ad
 
 ### Script Settings
 
-There are no required settings, but if you use Google Home speaker groups you should define those as described below. Resuming Spotify with multiple accounts won't work properly without `primary_spotcast`. `dummy_player` is required to send a TTS with picture and text.
+There are no required settings, but if you use Google Home speaker groups you should define those as described below. `dummy_player` is required to send a TTS with picture and text.
 
 |Variable|Default|Example|Description|
 | --- | --- | --- | --- |
-|primary_spotcast||`pepijn`|The Spotify account which is used as primary account for spotcast, should match the last part of the Spotify media player.|
-|radio_data||[My settings ](google_home_resume.yaml#L16-L28)|A dictionary with the pictures and titles. The picture urls should be full urls, not HA internal urls). As key value the artist should be used (check `media_artist` in developer tools > states)|
-|speaker_groups||[My settings](google_home_resume.yaml#L29-L49)|A combination of a dictionary and a list, with the speaker groups created in the Google Home app and it's members.|
+|radio_data||[Example](google_home_resume.yaml#L16-L19)|A dictionary with the pictures and titles. The picture urls should be full urls, not HA internal urls). As key value the artist should be used (check `media_artist` in developer tools > states)|
+|speaker_groups||[Example](google_home_resume.yaml#L20-L28)|A combination of a dictionary and a list, with the speaker groups created in the Google Home app and it's members.|
 |default_volume_level|`0.25`|`0.5`|The default volume level to use to restore the entity to if the old volume can not be retreived (this should actually never be used, but it there as a failsafe). This is not used for the TTS message|
 |dummy_player||`media_player.vlc_telnet`|The dummy media_player used for the TTS with picture and text feature
 |default_resume_delay|20 seconds|`20`|The delay after which the resume will started when it was interrupted by sending an image. Follows the syntax of [delay](https://www.home-assistant.io/docs/scripts/#wait-for-time-to-pass-delay), so also `"00:00:20"` or `seconds: 20` can be used.
 |max_runtime||"00:10:00"|The maximum duration the Resume script should run, if this time is reached the script will be stopped. This avoids entities being logged in the groups, which will stop them from being resumed on a new disruption. Follows the syntax of [delay](https://www.home-assistant.io/docs/scripts/#wait-for-time-to-pass-delay), so also `600` or `minutes: 10` can be used.
 |stop_before_action|`false`|`true`|If media_players should be stopped before the actions provided in the script data are performed. 
-|automation_enabled|`false`|`true`|If the automation for automatic resume should be used or not
-|dashboard_cast|`false`|`false`|If the automation should be used in case a HA Dasboard is cast to the device
+|enable_automation|`true`|`false`|If the automation for automatic resume should be used or not
+|dashboard_cast|`true`|`false`|If the automation should be used in case a HA Dasboard is cast to the device
 |announce_volume_automation||`0.75`|The volume used for announcements in the automation, remove or leave empty to leave the volume as it is.
 
-For the Google Home Voice script there are 2 specific settings, these are described in the [documentation]() of the Voice script.
+For the Google Home Voice script there are 2 specific settings, these are described in the [documentation](docs/google_home_voice.md) of the Voice script.
 
 ### Spotify resume
 
-* For Spotify you need to have the [Spotify integration ](https://www.home-assistant.io/integrations/spotify/) installed, and [Spotcast ](https://github.com/fondberg/spotcast/) (available on [HACS](https://github.com/hacs/integration))
+* For Spotify resume you need [Spotcast](https://github.com/Mincka/spotcast) version 6 or newer. This is the maintained fork of Spotcast by [Mincka](https://github.com/Mincka), the original repository is no longer maintained. Follow the installation instructions in the [Spotcast documentation](https://github.com/Mincka/spotcast#readme). Spotcast is set up in the UI, and uses the [Spotify integration](https://www.home-assistant.io/integrations/spotify/) for the application credentials.
+* Spotify is resumed using the `spotcast.transfer_playback` action, which continues the playback on the speaker where it was interrupted.
 
-#### One Spotify Account
+#### One Spotify account
 
-* In case you only have one Spotify account set up in Home Assistant, there are no additional settings needed besides installing the integrations above.
+* No additional settings are needed besides installing Spotcast.
 
-##### Multiple accounts
+#### Multiple Spotify accounts
 
-* In case you use multiple accounts, you need to add the Spotify integration for all accounts, in the [documentaton](https://www.home-assistant.io/integrations/spotify/) it's described how te set up multiple accounts.
-* The entity_id's for media_player entities from the Spotify integration will be formatted like `media_player.spotify_{{ account name }}`. 
-* For each Spotify account you need to add the `sp_key` and `sp_dc` as described in the [spotcast documentation](https://github.com/fondberg/spotcast#multiple-accounts). It is very important that the account names you use here, match the account names from the entity_ids of the Spotify media_player entities.
-* As there the first entry in the spotcast settings doesn't have an account name, there will be one Spotify media_player entity which doesn't have a matching spotcast account. The account name part from that entity_id is what I call the `primary_spotcast` account.
-* To determine the Spotify account, the source in the Spotify media_players is used. This is compared to the friendly name of the Goolge Home media_player. Therefor the Google Home media players in HA need to have the exact same name as they have in the Google Home app (this is also already a requirement for Spotcast to work with entity_id's). 
+* Add each Spotify account as a separate Spotcast entry, and make one of them the default account in Spotcast.
+* Spotcast creates a media player for each Spotify Connect device it finds for an account (like `media_player.kitchen_hub_john_doe_spotcast`). The device which is playing for an account has the state `on`. The script uses these media players to determine which account is playing on which speaker, and resumes the speaker using that account.
+* A Spotify Connect device is linked to a speaker by name. The name of the Spotify Connect device (the name in the Google Home app) is compared, case insensitive, to the name of the cast media player and the name of its device in Home Assistant. The device name comes from the speaker itself, so renaming the entity or device in Home Assistant is no problem.
+* If no account can be determined, the default Spotcast account is used.
+* When more than one account is set up, the script refreshes the Spotcast entities just before the state of the speakers is stored.
 
-###### Example:
+#### Updating from the old Spotcast version
 
-3 Spotify integrations:
-
-![image|440x279](docs/images/spotify_example.png)
-
-The media_players entities connected to these Spotify integration are named:
-```
-media_player.spotify_floris
-media_player.spotify_marleen
-media_player.spotify_martijn
-```
-
-Spotcast setup (the Spotify account for `Floris` is the primary account, and has no named account in the spotcast setup), so the `primary_account` in this example is `floris`:
-```yaml
-spotcast:
-  sp_dc: !secret sp_dc
-  sp_key: !secret sp_key
-  country: NL
-  accounts:
-    marleen:
-      sp_dc: !secret sp_dc_marleen
-      sp_key: !secret sp_key_marleen
-    floris:
-      sp_dc: !secret sp_dc_martijn
-      sp_key: !secret sp_key_martijn
-```
+* Remove the old Spotcast integration (and the `spotcast:` section in `configuration.yaml` if you still have that), and install Spotcast from [Mincka/spotcast](https://github.com/Mincka/spotcast).
+* Remove `primary_spotcast` from the settings of the package, it's not used anymore.
 
 ### YouTube Music resume
 
@@ -250,14 +260,14 @@ ___
 ## Known limitations
 
 * It is possible to create speaker groups on the fly from the Google Home app, e.g. if you are playing something from Spotify on your Kitchen speaker, you can add your Living Room speaker in the Google Home app, without them belonging to a speaker group. The script won't recognize these groups created on the fly. The cast integration won't recognize these devices as playing anymore, so they won't be resumed.
-* When Spotify switches to a new song or starts playing, the Spotify Media Player will shortly not show as playing. When at that moment the script is started, the stream will not be resumed afterwards. To minimize this, Spotify entities are updated just before the information is stored.
+* When Spotify switches to a new song or starts playing, Spotcast can shortly report no active device. When at that moment the script is started, the default Spotcast account is used for the resume. To minimize this, the Spotcast entities are updated just before the information is stored when multiple accounts are used.
 * YouTube and YouTube music will only resume the video/song which was playing at the time of the interruption, and only on players with a screen if not started using the [ytube_music_player](https://github.com/KoljaWindeler/ytube_music_player) custom integration.
 
 ___
 
 ## Questions/issues/bugs/feature requests?
 
-In case you have a question, you found a bug, or have a feature request, you can either ask here, or open an [issue](https://github.com/TheFes/HA-configuration/issues) on my GitHub repository. In case you create a GitHub issue, please label it with `google home scripts`
+In case you have a question, you found a bug, or have a feature request, you can either ask here, or open an [issue](https://github.com/TheFes/Google-Home-Resume/issues) on this GitHub repository.
 
 In case something isn't working or you found a bug, a trace of the script will be needed in most cases to determine the cause. The trace can be downloaded as a json file. To do this follow the steps below:
 

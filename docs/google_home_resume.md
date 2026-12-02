@@ -20,7 +20,7 @@ ___
 
 # This script supports
 
-* Resuming of TuneIn, Spotify, YouTube (only for players with screen) YouTube music (only if custom integration is used), Music Assistant, Google Podcast and generic streams after any actions which interrupted the audio
+* Resuming of TuneIn, Spotify, YouTube (only for players with screen) YouTube music (only if custom integration is used), Google Podcast and generic streams after any actions which interrupted the audio
 * Resuming an entire speaker group after a single group member has been interrupted
 * Resuming of individual group members after the speaker group has performed an action
 
