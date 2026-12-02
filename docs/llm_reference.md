@@ -87,7 +87,7 @@ homeassistant:
 |`default_volume_level`|float 0–1|`0.25`|Fallback volume to restore when the original volume could not be read.|
 |`dummy_player`|entity_id|none|TTS capable media player used to generate the audio for `screen_tts`. Required for `screen_tts`.|
 |`default_resume_delay`|delay (seconds, `"HH:MM:SS"` or `{seconds: n}`)|`20`|Time an image or cast dashboard stays on screen before the resume.|
-|`max_runtime`|delay|none|Maximum duration of a resume.|
+|`max_runtime`|delay|none|Maximum time the helper script waits for a speaker to finish the interruption. When reached, the speaker is not resumed and its volume is not restored, and a warning is logged.|
 |`stop_before_action`|bool|`false`|Stop playing targets before each action.|
 |`enable_automation`|bool|`true`|Enable the automatic resume automation. The example settings in the package file set it to `false`.|
 |`dashboard_cast`|bool|`true`|Let the automation also trigger on `cast.show_lovelace_view`.|
@@ -146,7 +146,7 @@ Which speakers are resumed: targets (and members of targeted groups) which were 
 
 1. Wait 2 seconds. Detect an image (`media_content_id` contains jpg, jpeg, png, gif or webp) or a cast dashboard (`app_name` is `Home Assistant Lovelace`).
 2. Wait up to 30 seconds for the speaker state to change after the script started (skipped for images, dashboards and Event script resumes). If it doesn't change, the speaker is not resumed (the volume is still restored).
-3. Wait until the speaker and its group members are `idle`, `off` or `paused`.
+3. Wait until the speaker and its group members are `idle`, `off` or `paused`, at most `max_runtime`. If that is reached: log a warning and skip steps 4–7.
 4. For images and dashboards: wait `resume_delay`.
 5. Restore the volume (per member for speaker groups).
 6. Screen devices which were not playing: `media_player.turn_off`.

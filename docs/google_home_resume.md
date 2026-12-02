@@ -106,7 +106,7 @@ ___
 1. The actions are performed one by one, with the `volume`, `wait` and `screen_tts` options of each action. With the `stop_before_action` setting, playing targets are stopped first.
 1. For each target, the helper script `script.google_home_resume_helper`:
    1. waits 2 seconds, and up to 30 seconds for the speaker to change (so the interruption actually started),
-   1. waits until the speaker (and its group members) is `idle`, `off` or `paused` again,
+   1. waits until the speaker (and its group members) is `idle`, `off` or `paused` again (at most `max_runtime`, if set; after that the speaker is not resumed),
    1. waits `resume_delay` if an image or dashboard was shown,
    1. restores the volume,
    1. resumes what was playing, and seeks to the position where it was interrupted,
