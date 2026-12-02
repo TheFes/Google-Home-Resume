@@ -146,12 +146,12 @@ script:
             action: homeassistant.update_entity
             continue_on_error: true
             target:
-              entity_id: "{{ integration_entities('spotcast') | select('match', 'sensor\\.') | select('has_value') | list }}"
+              entity_id: "{{ integration_entities('spotcast') | select('match', 'sensor[.]') | select('has_value') | list }}"
           - alias: "Write the new state of the Spotcast Spotify Connect devices"
             action: homeassistant.update_entity
             continue_on_error: true
             target:
-              entity_id: "{{ integration_entities('spotcast') | select('match', 'media_player\\.') | select('has_value') | list }}"
+              entity_id: "{{ integration_entities('spotcast') | select('match', 'media_player[.]') | select('has_value') | list }}"
       - alias: "Set variables to be used in the script"
         variables: &generic_vars
           start_time: "{{ start_time if start_time is defined else now() }}"
@@ -162,7 +162,7 @@ script:
             {#- Spotify Connect devices from Spotcast which are active (state on), linked to the cast entity with the same name -#}
             {%- set ns = namespace(active=[]) %}
             {%- set cast_players = expand(cast_entities) %}
-            {%- for e in integration_entities('spotcast') | select('match', 'media_player\\.') | select('is_state', 'on') %}
+            {%- for e in integration_entities('spotcast') | select('match', 'media_player[.]') | select('is_state', 'on') %}
               {%- set name = state_attr(e, 'name') %}
               {%- for player in cast_players if name and name in [player.name, device_attr(player.entity_id, 'name')] %}
                 {%- set ns.active = ns.active + [dict(entity=player.entity_id, account=config_entry_id(e))] %}
@@ -174,7 +174,7 @@ script:
           resume_active: >
             {#- expand() would return the members instead of the groups, so use states.group -#}
             {{ states.group
-                | selectattr('entity_id', 'search', '^group\\.resume_active_ghresume_')
+                | selectattr('entity_id', 'search', '^group[.]resume_active_ghresume_')
                 | selectattr('attributes.entity_id', 'defined')
                 | map(attribute='attributes.entity_id')
                 | map('list')
@@ -183,7 +183,7 @@ script:
           resume_action_false: >
             {#- expand() would return the members instead of the groups, so use states.group -#}
             {{ states.group
-                | selectattr('entity_id', 'search', '^group\\.resume_action_false_ghresume_')
+                | selectattr('entity_id', 'search', '^group[.]resume_action_false_ghresume_')
                 | selectattr('attributes.entity_id', 'defined')
                 | map(attribute='attributes.entity_id')
                 | map('list')
@@ -1369,7 +1369,7 @@ script:
                     - resume_id: "{{ resume_id }}"
                       player_data: "{{ player_data }}"
                   resume_data: >
-                    {{ state_attr('binary_sensor.resume_data_google_home_event' , 'resume_data') | rejectattr('resume_id', 'eq', resume_id) | list + resume_data_new }}
+                    {{ (state_attr('binary_sensor.resume_data_google_home_event', 'resume_data') or []) | rejectattr('resume_id', 'eq', resume_id) | list + resume_data_new }}
               - event: store_data
                 event_data:
                   resume_data: "{{ resume_data }}"
@@ -1426,10 +1426,11 @@ script:
               - variables:
                   player_data: >
                     {{
-                      state_attr('binary_sensor.resume_data_google_home_event', 'resume_data')
+                      (state_attr('binary_sensor.resume_data_google_home_event', 'resume_data') or [])
                         | selectattr('resume_id', 'eq', resume_id)
                         | map(attribute='player_data')
                         | first
+                        | default([], true)
                     }}
                   players_to_resume: >
                     {%- set player_list = player_data
@@ -1453,7 +1454,7 @@ script:
                         event_script: true
               - variables:
                   resume_data: >
-                    {{ state_attr('binary_sensor.resume_data_google_home_event' , 'resume_data') | rejectattr('resume_id', 'eq', resume_id) | list }}
+                    {{ (state_attr('binary_sensor.resume_data_google_home_event', 'resume_data') or []) | rejectattr('resume_id', 'eq', resume_id) | list }}
               - event: store_data
                 event_data:
                   resume_data: "{{ resume_data }}"
