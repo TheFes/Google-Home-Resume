@@ -8,6 +8,8 @@ from .conftest import (
     add_entity,
     base_variables,
     find_step,
+    render_variables,
+    walk_steps,
     render,
     render_complex,
     run_variables_until,
@@ -106,3 +108,66 @@ def test_event_script_settings_can_be_empty():
     values = run_variables_until(store, None, base_variables(resume_id="away"))
     assert values["settings"] == {}
     assert values["player_data"][0]["entity_id"] == KITCHEN
+
+
+RESUME_VARIABLES = find_step(SCRIPTS["google_home_resume"]["sequence"], "Set variables to be used in the script")["variables"]
+
+
+@pytest.mark.parametrize(
+    ("settings", "seconds"),
+    [
+        ({"max_runtime": {"minutes": 10}}, 600),
+        ({"max_runtime": 600}, 600),
+        ({"max_runtime": "600"}, 600),
+        ({"max_runtime": "00:10:00"}, 600),
+        ({"max_runtime": None}, 0),
+        ({}, 0),
+    ],
+)
+def test_max_runtime_setting_in_seconds(settings, seconds):
+    """max_runtime never reached the helper script, so it had no effect."""
+    assert render_complex(RESUME_VARIABLES["max_runtime_seconds"], {"settings": settings}) == seconds
+
+
+@pytest.mark.parametrize("script", ["google_home_resume", "google_home_voice"])
+def test_max_runtime_is_passed_to_the_helper_script(script):
+    calls = [
+        s for s in walk_steps(SCRIPTS[script]["sequence"])
+        if "script.google_home_resume_helper" in str(s.get("target")) and s["data"]["variables"].get("action_type") == "resume"
+    ]
+    assert calls
+    assert all(c["data"]["variables"]["max_runtime_seconds"] == "{{ max_runtime_seconds }}" for c in calls)
+
+
+@pytest.mark.parametrize(("values", "timeout"), [({"max_runtime_seconds": 600}, 600), ({"max_runtime_seconds": 0}, 31536000), ({}, 31536000)])
+def test_helper_waits_at_most_max_runtime(values, timeout):
+    wait = find_step(HELPER, "Wait until player is idle again, and all other scripts are finished")
+    assert render_complex(wait["timeout"], values) == timeout
+
+
+def test_helper_does_not_resume_after_max_runtime():
+    variables = {"in_time": False, "ytube_resume": True, "state_changed": True, "resume": True, "data_volume": 0.5, "current_volume": 0.3}
+    assert render_complex(find_step(HELPER, "Resume needed?")["if"], variables) is False
+    assert render_complex(find_step(HELPER, "Restore volume in case volume has changed")["if"], variables) is False
+    variables["in_time"] = True
+    assert render_complex(find_step(HELPER, "Resume needed?")["if"], variables) is True
+    assert render_complex(find_step(HELPER, "Restore volume in case volume has changed")["if"], variables) is True
+
+
+def test_old_max_runtime_check_is_removed():
+    assert "script_finished" not in str(SCRIPTS["google_home_resume_helper"])
+
+
+EVENT = SCRIPTS["google_home_event"]["sequence"]
+
+
+@pytest.mark.parametrize(("given", "expected"), [(0.3, 0.3), (30, 0.3), (100, 1.0), (None, None)])
+@pytest.mark.usefixtures("no_undefined")
+def test_event_script_stores_resume_volume(given, expected):
+    """resume_volume was calculated, but never stored, so it had no effect."""
+    add_cast(KITCHEN, "playing", volume_level=0.8, app_name="TuneIn", media_content_id="http://stream", media_artist="Radio")
+    fields = {"resume_id": "away"} if given is None else {"resume_id": "away", "resume_volume": given}
+    values = render_variables(EVENT[1]["variables"], base_variables(**fields))
+    values = run_variables_until(EVENT[2]["choose"][1]["sequence"], None, values)
+    stored = values["resume_data"][0]["player_data"][0]
+    assert stored["volume_level"] == (0.8 if expected is None else expected)
