@@ -1,94 +1,102 @@
-# Table of contents
-- [Table of contents](#table-of-contents)
+# Google Home Event
+
+## Table of contents
+
 - [Description](#description)
-- [Latest changes](#latest-changes)
-    - [2023.1 Best wishes for 2023!](#20231-best-wishes-for-2023)
-      - [🐛 Bug fixes](#-bug-fixes)
-- [Prerequisites](#prerequisites)
+- [How it works](#how-it-works)
 - [How to use the script](#how-to-use-the-script)
-- [Questions/issues/bugs/feature requests?](#questionsissuesbugsfeature-requests)
+  - [Fields](#fields)
+  - [Example](#example)
+- [Questions, issues, bugs and feature requests](#questions-issues-bugs-and-feature-requests)
 - [☕ Coffee](#-coffee)
 
 ___
 
 # Description
 
-This script can store the state of your Google Cast devices in a template sensor. This data can later be used to resume the speakers.
+`script.google_home_event` stores what your Google Cast speakers are playing, and resumes it later. For example: store and stop the music when you leave home, and resume it when you come back. It's part of the [Google Home Resume package](../readme.md).
 
 ___
 
-# Latest changes
+# How it works
 
-### 2023.1 Best wishes for 2023!
-Only a small update with some bugfixes right now :)
+**Storing** (`resume: false`, the default):
 
-#### 🐛 Bug fixes
+1. The state of the targeted speakers (what is playing, the position and the volume) is stored under the `resume_id` in the `resume_data` attribute of `binary_sensor.resume_data_google_home_event`. Data stored earlier under the same `resume_id` is replaced, data of other `resume_id`s is kept.
+1. **The targeted speakers are turned off**, together with the media players in `also_stop`.
 
-* Fix for `target_list` which was not working if a target was specified
+**Resuming** (`resume: true`):
 
-Older changes can be found [here](changelogs/changelog_google_home_event.md)
+1. The data stored under the `resume_id` is read.
+1. The speakers which were playing at the time of storing, and which are in the targets now, are resumed using the [Google Home Resume script](google_home_resume.md).
+1. The data of that `resume_id` is removed.
+
+The binary sensor is `on` when there is stored data. It's a trigger based template sensor, so the data survives a restart of Home Assistant.
 
 ___
-
-# Prerequisites
-
-1. The [Google Home Resume package](../readme.md) needs to be installed.
 
 # How to use the script
 
-There are 5 fields which can be set while running the script.
-*Description of fields:*
+## Fields
 
 |Field|Required|Description|
-| --- | --- | --- | 
-|target|No|The targets which should be stored or resumed, default is all entities of the Cast integration (including Chromecast, Google TV devices, etc)|
-|resume|No|`false` to store data `true` to resume (default is `false`, so data storage) |
-|resume_id|No|A identifier to match the resume action with (default is `not provided`). This will allow to store multiple events. Data with the same `resume_id` will be overwritten when storing the data, and after resuming it will be removed. |
-|ignore|No|Entities/devices and/or areas which should not be resumed|
-|also_stop|No|Entities/devices/areas for which `media_player` entities should also be stopped on data store|
-|resume_volume|No|Volume to be used when resuming the speakers, needs to be provided when storing the data. (default is current volume of speaker). This can be helpful if you tend to set high volumes while getting ready for work and don't want to be greeted by blasting music when resuming the speakers in the middle of the night. ;-)|
-|remove_data|No|Set to `true` to remove all data from the binary_sensor and file (default is `false`)|
+|---|---|---|
+|`resume`|No|`false` to store the data (and stop the speakers), `true` to resume. Default is `false`.|
+|`resume_id`|No|An ID to match storing and resuming, so you can store several situations at the same time. Default is `not provided`.|
+|`target`|No|The speakers to store or resume. Supports `entity_id`, `device_id` and `area_id`. Default is all `media_player` entities of the Google Cast integration (including Chromecasts and Google TV devices).|
+|`ignore`|No|Speakers which should not be stored or resumed. Supports `entity_id`, `device_id` and `area_id`.|
+|`also_stop`|No|Other media players which should be turned off when storing the data. They are not stored or resumed. Supports `entity_id`, `device_id` and `area_id`.|
+|`resume_volume`|No|The volume to resume the speakers with, provide it when storing the data. Between `0` and `1`, or between `1` and `100` (percent). Default is the volume of the speaker at the time of storing. Handy if you play loud music while getting ready for work, and don't want to be greeted by blasting music when you come home in the middle of the night. 😉|
+|`remove_data`|No|Set to `true` to remove all stored data, of all `resume_id`s. Default is `false`.|
 
-*Example for data storage of devices in the living room when leaving the home, and resume when arriving back home*
+The targets of the resume don't have to be the same as when storing. Only speakers which are in both are resumed.
+
+The script can also be started from the UI, both in YAML mode and in the visual editor.
+
+## Example
+
+Store the state of the speakers in the living room when everyone leaves, and resume them when someone comes home. The TV is not resumed.
+
 ```yaml
-trigger:
-  - platform: state
-    entity_id: group.family
-    from: home
+alias: "Resume living room music when coming home"
+triggers:
+  - trigger: state
+    entity_id: zone.home
+    to: "0"
     id: leaving
-  - platform: state
-    entity_id: group.family
-    from: home
+  - trigger: state
+    entity_id: zone.home
+    from: "0"
     id: arriving
-action:
+actions:
   - choose:
       - conditions: "{{ trigger.id == 'leaving' }}"
         sequence:
           - action: script.google_home_event
             data:
-              target:
-                area_id: 'living_room'
               resume: false
               resume_id: resume_when_home
+              target:
+                area_id: living_room
       - conditions: "{{ trigger.id == 'arriving' }}"
         sequence:
           - action: script.google_home_event
             data:
-              target:
-                area_id: 'living_room'
-              reject_list:
-                - media_player.tv
               resume: true
               resume_id: resume_when_home
+              target:
+                area_id: living_room
+              ignore:
+                entity_id: media_player.living_room_tv
 ```
 
-The script can also be started from the GUI, both in YAML mode and full GUI mode.
+`zone.home` has the number of persons at home as its state, so `to: "0"` means everyone left.
 
 ___
 
-# Questions/issues/bugs/feature requests?
+# Questions, issues, bugs and feature requests
 
-Please follow the [instructions](../readme.md/#questionsissuesbugsfeature-requests) to reach out to me.
+Please follow the [instructions](../readme.md#questions-issues-bugs-and-feature-requests) to reach out to me.
 
 ___
 

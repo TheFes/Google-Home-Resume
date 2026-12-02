@@ -13,7 +13,11 @@ import yaml
 from .conftest import add_cast, base_variables, run_variables_until
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = [ROOT / "docs" / "google_home_resume.md", ROOT / "docs" / "examples" / "examples_google_home_resume.md"]
+DOCS = [
+    ROOT / "docs" / "google_home_resume.md",
+    ROOT / "docs" / "examples" / "examples_google_home_resume.md",
+    ROOT / "docs" / "llm_reference.md",
+]
 
 
 def script_calls():

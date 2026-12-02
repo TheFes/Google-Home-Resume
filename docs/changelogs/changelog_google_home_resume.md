@@ -3,6 +3,20 @@
 * For Google Home Resume Script, which is included in [Google Home Resume package](../../google_home_resume.yaml)
 * More information [here](../google_home_resume.md)
 
+### 2025.5.0
+
+#### 🐛 Bug fixes
+
+* Fix adding a target provided in `extra` in an action
+* Fix resume of BBC casting
+
+### 2024.9.0
+
+#### 🌟 Improvements
+
+* Add support for resuming members of media player groups created in Home Assistant. Before this version, cast devices were not resumed if they were a member of such a group. Now the members of these groups are also checked, and resumed if needed. There is no need to add these groups to the `speaker_groups` setting, the members are taken from the attributes of the group.
+* A short fixed delay of 2 seconds is added before the resume is started, to prevent the resume from starting before the TTS message or other action is performed.
+
 ### 2023.8.0
 
 #### ✨ New features
@@ -355,7 +369,7 @@ Don’t try to restore the volume when it is not provided in the player data
 
 #### 🌟 Improvements
 
-* The extra options for the script (`wait`, `volume` and `screen_tts`) can now also be defined under `data` in the service call, using the key `script_extra`. This way the options can also be added using the GUI. [Example](../examples/examples_google_home_resumed#using-the-script_extra-key-under-data) on how to use this.
+* The extra options for the script (`wait`, `volume` and `screen_tts`) can now also be defined under `data` in the service call, using the key `script_extra`. This way the options can also be added using the GUI. [Example](../examples/examples_google_home_resume.md#using-script_extra-under-data) on how to use this.
 
 #### 🐛 Bug fixes
 
@@ -386,7 +400,7 @@ Don’t try to restore the volume when it is not provided in the player data
 
 * You can provide `extra` setttings to your service call. Curruntly supported are `volume`, `wait` and `tts`.
 * Supports sending TTS together with picture and text when sent to a player with a screen.
-* More information on how it works [here](#how-to-use-the-script)
+* More information on how it works [here](../google_home_resume.md#how-to-use-the-script)
 
 #### 🧾 Docs
 
