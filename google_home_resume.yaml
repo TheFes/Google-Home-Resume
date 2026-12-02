@@ -3,9 +3,9 @@
 # Package contains 3 main scripts, the helper script to perform the resume and supporting template sensor and automation
 # for more details:
 #
-## Google Home Resume: https://github.com/TheFes/HA-configuration/blob/main/include/script/00_general/google_cast/docs/google_home_resume.md
-## Google Home Event: https://github.com/TheFes/HA-configuration/blob/main/include/integrations/packages/google_cast/docs/google_home_event.md
-## Google Home Voice: https://github.com/TheFes/HA-configuration/blob/main/include/integrations/packages/google_cast/docs/google_home_voice.md
+## Google Home Resume: https://github.com/TheFes/Google-Home-Resume/blob/main/docs/google_home_resume.md
+## Google Home Event: https://github.com/TheFes/Google-Home-Resume/blob/main/docs/google_home_event.md
+## Google Home Voice: https://github.com/TheFes/Google-Home-Resume/blob/main/docs/google_home_voice.md
 
 homeassistant:
   customize:
@@ -137,23 +137,38 @@ script:
                   logger: "{{ this.entity_id }}"
                   message: >
                     {{ no_action_count }} out of {{ actions | count }} items were not performed because they are not actions.
+      - &spotcast_refresh
+        alias: "Refresh Spotcast data if multiple Spotify accounts are used"
+        if: >
+          {{ integration_entities('spotcast') | map('config_entry_id') | reject('none') | unique | list | count > 1 }}
+        then:
+          - alias: "Refresh the Spotify accounts (this also refreshes the Spotify Connect devices)"
+            service: homeassistant.update_entity
+            continue_on_error: true
+            target:
+              entity_id: "{{ integration_entities('spotcast') | select('match', 'sensor\\.') | select('has_value') | list }}"
+          - alias: "Write the new state of the Spotcast Spotify Connect devices"
+            service: homeassistant.update_entity
+            continue_on_error: true
+            target:
+              entity_id: "{{ integration_entities('spotcast') | select('match', 'media_player\\.') | select('has_value') | list }}"
       - alias: "Set variables to be used in the script"
         variables: &generic_vars
           start_time: "{{ start_time if start_time is defined else now() }}"
           speaker_groups: "{{ settings.get('speaker_groups') | default({}, true) }}"
           speaker_group_list: "{{ speaker_groups.keys() | list }}"
           cast_entities: "{{ integration_entities('cast') }}"
-          spotcast_accounts: >
-            {%- set entities = integration_entities('spotcast') | select('search', '_spotify_profile$') %}
-            {%- set ns = namespace(accounts=[]) %}
-            {% for e in entities %}
-              {% set ns.accounts = ns.accounts + [dict(id=state_attr(e, 'id'), account=state_attr(e, 'entry_id'))] %}
-            {% endfor %}
-            {{ ns.accounts }}
-          default_spotcast_account: >
-            {%- set default = integration_entities('spotcast') | select('search', '_is_default_account') | select('is_state', 'on') | join %}
-            {%- set id = default.split('_')[-4] %}
-            {{ spotcast_accounts | selectattr('id', 'eq', id) | map(attribute='account') | join }}
+          spotcast_active: &spotcast_active >
+            {#- Spotify Connect devices from Spotcast which are active (state on), linked to the cast entity with the same name -#}
+            {%- set ns = namespace(active=[]) %}
+            {%- set cast_players = expand(cast_entities) %}
+            {%- for e in integration_entities('spotcast') | select('match', 'media_player\\.') | select('is_state', 'on') %}
+              {%- set name = state_attr(e, 'name') %}
+              {%- for player in cast_players if name and name in [player.name, device_attr(player.entity_id, 'name')] %}
+                {%- set ns.active = ns.active + [dict(entity=player.entity_id, account=config_entry_id(e))] %}
+              {%- endfor %}
+            {%- endfor %}
+            {{ ns.active }}
           ytube_music_entities: >
             {{ integration_entities('ytube_music_player') | select('match', '^media_player.') | list }}
           resume_active: >
@@ -170,27 +185,6 @@ script:
                 | map('list')
                 | sum(start=[])
             }}
-      - alias: "Update Spotify data if there are Spotify entities"
-        if: "{{ spotcast_accounts| count > 1 }}"
-        then:
-          - alias: "Update Spotify entities"
-            service: homeassistant.reload_config_entry
-            target:
-              entity_id: "{{ integration_entities('spotcast') | select('search', '_spotify_profile$') | list }}"
-      - variables:
-          spotcast_active: >
-            {%- set entities = integration_entities('spotcast') | select('match', 'media_player') | select('is_state', 'on') | list -%}
-            {%- set cast_names = integration_entities('cast') | map('state_attr', 'friendly_name') | list %}
-            {%- set ns = namespace(active=[]) %}
-            {%- for e in entities %}
-              {%- set id = e.split('_')[-2] %}
-              {%- set account = spotcast_accounts | selectattr('id', 'eq', id) | map(attribute='account') | join %}
-              {%- set name = state_attr(e, 'name') %}
-              {%- if name in cast_names %}
-                {%- set ns.active = ns.active + [dict(account=account, entity=integration_entities('cast') | expand | selectattr('name', 'eq', name) | map(attribute='entity_id') | join)] %}
-              {%- endif %}
-            {%- endfor %}
-            {{ ns.active }}
       - alias: "Store data of media player entities and determine target_list"
         variables:
           data_source: resume_script
@@ -262,10 +256,11 @@ script:
                     %}
                     {# add Spotify account #}
                     {%- if entity.attributes.get('app_name') == 'Spotify' %}
+                      {#- config entry of the Spotcast account playing on this entity, empty means the default account -#}
                       {%- set spotcast = spotcast_active
                                           | selectattr('entity', 'eq', entity.entity_id)
                                           | map(attribute='account')
-                                          | join | default(default_spotcast_account, true)
+                                          | first | default('', true)
                       %}
                       {%- set additional = dict(additional,
                                                 **dict(state='playing',
@@ -903,12 +898,12 @@ script:
                           - alias: "Spotify?"
                             conditions: "{{ spotify }}"
                             sequence:
-                              - alias: "Resume spotify"
+                              - alias: "Resume Spotify using Spotcast"
                                 service: spotcast.transfer_playback
-                                data:
-                                  media_player:
-                                    entity_id: "{{ player.entity_id }}"
-                                  account: "{{ player.spotcast | upper }}"
+                                data: >
+                                  {%- set data = dict(media_player=dict(entity_id=player.entity_id)) %}
+                                  {%- set account = player.get('spotcast', '') %}
+                                  {{ dict(data, account=account) if account and account != 'primary_account' else data }}
                               - alias: "Wait until song is playing"
                                 wait_template: >
                                   {{ is_state_attr(player.entity_id, 'app_name', 'Spotify') and iif(state_attr(player.entity_id, 'media_position')) }}
@@ -916,18 +911,6 @@ script:
                               - alias: "Go to the right position in the track when resume is performed"
                                 if: "{{ wait.completed }}"
                                 then: *seek
-                                else:
-                                  - alias: "Resume spotify"
-                                    service: spotcast.start
-                                    data: >
-                                      {{ service_data if player.spotcast == 'primary_account' else dict(service_data, **account_data) }}
-                                  - alias: "Wait until song is playing"
-                                    wait_template: >
-                                      {{ is_state_attr(player.entity_id, 'app_name', 'Spotify') and iif(state_attr(player.entity_id, 'media_position')) }}
-                                    timeout: "00:00:10"
-                                  - alias: "Go to the right position in the track when resume is performed"
-                                    if: "{{ wait.completed }}"
-                                    then: *seek
                           - alias: "Google Podcast?"
                             conditions: "{{ podcast }}"
                             sequence:
@@ -1073,13 +1056,7 @@ script:
           settings: *settings
       - alias: "Variable for version number"
         variables: *version
-      - alias: "Are there Spotify entities?"
-        if: "{{ integration_entities('spotify') | count > 0 }}"
-        then:
-          - alias: "Update Spotify entities"
-            service: homeassistant.update_entity
-            target:
-              entity_id: "{{ integration_entities('spotify') }}"
+      - *spotcast_refresh
       - alias: "Set variables for service calls"
         variables: *service_vars
       - alias: "Set settings and data source"
@@ -1272,7 +1249,7 @@ script:
 
   # Script and template binary sensor to resume streams on Google Home speakes after something happened inside your home.
   # Example: you can stop the media_players when you leave home, and resume them when you return
-  # for more details: https://github.com/TheFes/HA-configuration/blob/main/include/integrations/packages/google_cast/docs/google_home_event.md
+  # for more details: https://github.com/TheFes/Google-Home-Resume/blob/main/docs/google_home_event.md
   google_home_event:
     alias: "Google Home Event"
     description: Script for resuming Google Home speakers
@@ -1382,13 +1359,7 @@ script:
                   resume_data: []
           - conditions: "{{ not resume if resume is defined else true }}"
             sequence:
-              - alias: "Are there Spotify entities?"
-                if: "{{ integration_entities('spotify') | count > 0 }}"
-                then:
-                  - alias: "Update Spotify entities"
-                    service: homeassistant.update_entity
-                    target:
-                      entity_id: "{{ integration_entities('spotify') }}"
+              - *spotcast_refresh
               - variables:
                   settings: *settings
                   data_source: event_script
@@ -1589,13 +1560,10 @@ automation:
           {%- set target_members = speaker_groups.items() | selectattr('0', 'in', entities) | map(attribute='1') | sum(start=[]) %}
           {%- set entities = (entities + target_members) | reject('in', speaker_group_list) | unique | list %}
           {{ entities | reject('in', active) | list | count > 0 }}
-      - alias: Are there Spotify entities?
-        if: "{{ integration_entities('spotify') | count > 0 }}"
-        then:
-          - alias: Update Spotify entities
-            service: homeassistant.update_entity
-            target:
-              entity_id: "{{ integration_entities('spotify') }}"
+      - *spotcast_refresh
+      - alias: "Determine Spotcast accounts again after the refresh"
+        variables:
+          spotcast_active: *spotcast_active
       - alias: Set data_source and determine target list
         variables:
           data_source: automation
