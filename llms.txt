@@ -1,0 +1,32 @@
+# Google Home Resume
+
+> A Home Assistant package (one YAML file, not an integration or blueprint) that performs actions like TTS or playing a sound on Google Cast devices, and then resumes what was playing (web streams/TuneIn, Spotify via Spotcast 6+, YouTube Music player, YouTube and BBC on displays) and restores the volume. It also contains a script that replies on the Google Home speaker that heard a voice command, and a script that stores speaker states to resume them later. Current version: 2026.12.0, requires Home Assistant 2024.10 or newer.
+
+Key facts for assistants:
+
+- Install by placing `google_home_resume.yaml` in the `packages` folder of the Home Assistant configuration. Settings are at the top of that file (YAML anchors `settings: &settings` and `voice_settings: &voice_settings`, which must stay).
+- Put the interrupting action inside the `action` field of `script.google_home_resume`; don't call the TTS first. Only items with an `action:`/`service:` key are performed.
+- Per-action options go under `extra` (or `data: script_extra`): `volume` (0-1), `wait`, `screen_tts`, and `entity_id`/`device_id`/`area_id` targets.
+- Only `media_player` entities of the Google Cast integration are stored and resumed.
+- Update by replacing everything below the line `#### TO UPDATE TO A NEW VERSION, REPLACE EVERYTHING BELOW THIS LINE ####`.
+
+## Docs
+
+- [LLM reference](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/llm_reference.md): Complete reference in one page: entities, settings, every field and option with types and defaults, behavior, recipes, common mistakes and troubleshooting. Start here.
+- [Readme](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/readme.md): Overview, requirements, installation, updating, settings, Spotify/YouTube Music/dummy player setup, known limitations, and the latest release notes.
+- [Google Home Resume script](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/google_home_resume.md): Fields, `extra` options, how the script works, and the automatic resume automation.
+- [Examples for the Google Home Resume script](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/examples/examples_google_home_resume.md): Ready to use calls for sounds, TTS, volume, TTS with picture, multiple actions and `resume_this_action`.
+- [Google Home Voice script](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/google_home_voice.md): Replying on the speaker that heard a voice command, using a Google Home routine and an ambient sound.
+- [Google Home Event script](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/google_home_event.md): Storing speaker states and resuming them later, for example when leaving and coming home.
+
+## Source
+
+- [Package file](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/google_home_resume.yaml): The complete package. The source of truth when documentation and code disagree.
+
+## Optional
+
+- [General changelog](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/changelogs/changelog_general.md): Package wide changes of previous versions.
+- [Google Home Resume changelog](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/changelogs/changelog_google_home_resume.md): Changes of the resume script and automation in previous versions.
+- [Google Home Voice changelog](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/changelogs/changelog_google_home_voice.md): Changes of the Voice script in previous versions.
+- [Google Home Event changelog](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/docs/changelogs/changelog_google_home_event.md): Changes of the Event script in previous versions.
+- [Issues](https://github.com/TheFes/Google-Home-Resume/issues): Bug reports and feature requests.

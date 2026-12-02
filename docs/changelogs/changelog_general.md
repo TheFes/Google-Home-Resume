@@ -1,7 +1,13 @@
 # Changelog
 
-* General changes for the [Google Home Resume package](../google_home_resume.yaml)
+* General changes for the [Google Home Resume package](../../google_home_resume.yaml)
 * More information [here](../../readme.md)
+
+### Version 2024.9.0
+
+#### 🌟 Improvements
+
+* Add support for the change from `service` to `action`
 
 ### Version 2023.8.0
 
@@ -31,7 +37,7 @@
 ### Version 2022.12.0
 
 #### 🚨 Breaking
-* The settings in the top section now also have a section with `voice_settings`. This needs to be added to versions prior to 2022.12, otherwise your configuration will not work. More information can be found in the  [update instructions](https://github.com/TheFes/HA-configuration/tree/main/include/integrations/packages/google_cast#from-version-202211)
+* The settings in the top section now also have a section with `voice_settings`. This needs to be added to versions prior to 2022.12, otherwise your configuration will not work. More information can be found in the  [update instructions](../../readme.md#updating)
 
 #### 🌟 Improvements
 

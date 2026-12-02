@@ -1,85 +1,83 @@
-# Table of contents
-- [Table of contents](#table-of-contents)
-- [Background](#background)
-- [Requirements](#requirements)
-- [Latest changes](#latest-changes)
-    - [2022.12 Happy Holidays; let's bring the family together](#202212-happy-holidays-lets-bring-the-family-together)
-      - [🔴 BREAKING](#-breaking)
-      - [🌟 Improvements](#-improvements)
-- [Prerequisites](#prerequisites)
-- [Explanation of settings for the voice script](#explanation-of-settings-for-the-voice-script)
+# Google Home Voice
+
+## Table of contents
+
+- [Description](#description)
+- [How it works](#how-it-works)
+- [Setup](#setup)
+- [Settings](#settings)
 - [How to use the script](#how-to-use-the-script)
-- [Questions/issues/bugs/feature requests?](#questionsissuesbugsfeature-requests)
+  - [Fields](#fields)
+  - [Example](#example)
+- [Questions, issues, bugs and feature requests](#questions-issues-bugs-and-feature-requests)
 - [☕ Coffee](#-coffee)
 
 ___
 
-# Background
-I first started to create a script to send actions to a Google Home and resume the stream (TuneIn / Spotify) which was playing afterwards. It also restores the volume, and you can work with Google Home speakers groups.
+# Description
 
-In my home I have several Google Nest/Home speakers, and I had some scripts where a TTS would be sent which was triggered by a Google Home routine. However, I could only set it to a predefined Google Home speaker, and not to the specific speaker on which I gave the voice command.
+`script.google_home_voice` sends an action (like a TTS reply) to the Google Home speaker on which you just gave a voice command. It's part of the [Google Home Resume package](../readme.md).
 
-This made me thinking, and I found a solution for this, using the ambient sounds which you can start in your routines.
-
-So I made a new script, which can be used in cooperation with the other script, to send a TTS or other actions, like e.g. an image, or a cast of your Lovelace dashboard to specific Google Home after you ask a question to it. 
-
-As of version 2022.12 this script is included into the total [Google Home Resume package](../readme.md)
+A Google Home routine can start a Home Assistant script, but Home Assistant doesn't know which speaker heard the command. This script solves that with a trick: the routine also starts an ambient sound on the speaker you talked to, and the script looks for the speaker playing that sound.
 
 ___
 
-# Requirements
+# How it works
 
-* The [Google Home Resume package](../readme.md) needs to be installed.
+1. You say a command to a Google Home speaker. A Google Home routine starts your Home Assistant script, and as last step starts an ambient sound on that same speaker.
+1. Your script calls `script.google_home_voice` with the action to perform.
+1. The Voice script waits (up to 30 seconds) for a Google Cast speaker playing the ambient sound with the title from `check_for_title`. That speaker is the target.
+1. It stops the ambient sound, and performs your actions on that speaker, using the [Google Home Resume script](google_home_resume.md) so what was playing before is resumed afterwards.
 
-___
+If no speaker plays the ambient sound within 30 seconds, the script stops without doing anything.
 
-# Latest changes
-
-### 2022.12 Happy Holidays; let's bring the family together
-
-#### 🔴 BREAKING
-
-* Integrated into the Google Home Resume package, update according to the [instructions](../readme.md#setup-instructions)
-
-#### 🌟 Improvements
-
-* Template improvements
-* More use of YAML anchors
-
-Older changes can be found [here](changelogs/changelog_google_home_voice.md)
+The script runs in single mode, a new call while it is running is ignored.
 
 ___
 
-# Prerequisites
+# Setup
 
-1. The [Google Home Resume package](../readme.md) needs to be installed.
-1. Expose scripts to Google Assistant (either use [Nabu Casa](https://www.nabucasa.com/), or the [manual setup](https://www.home-assistant.io/integrations/google_assistant/))
-1. A separate script per TTS messsage, which will be called from the Google Home
-1. A routine in the Google Home app which starts the script (you can find your scripts under `Adjust Home Devices` -> `Adjust scenes`) 
-The last action in your routine should be to start the ambient sound (`Play and control media` -> `Sleep sounds` -> Any sound you only use for this script
-1. Define the right variables for your home in the Google Home Voice script as desribed below
+1. Install the [Google Home Resume package](../readme.md#installation).
+1. Make your Home Assistant scripts available in Google Home, using [Home Assistant Cloud](https://www.nabucasa.com/) or the [manual Google Assistant setup](https://www.home-assistant.io/integrations/google_assistant/). Scripts show up as scenes in Google Home.
+1. Create a Home Assistant script for each command, which calls `script.google_home_voice` (see the [example](#example)).
+1. Create a routine in the Google Home app with your voice command as starter, and with these actions:
+   1. Activate the scene of your Home Assistant script.
+   1. As **last** action, play an ambient sound (in the media actions, under sleep or ambient sounds). Pick a sound you don't use for anything else.
+1. Play that ambient sound once on a speaker, and check its `media_title` attribute in Developer Tools > States. Put that title in the `check_for_title` [setting](#settings).
 
 ___
 
-# Explanation of settings for the voice script
+# Settings
 
-|Variable|Required|Example|Description|
-| --- | --- | --- | --- |
-|check_for_title|Yes|`Witte Ruis`|The title of the ambient sound as shown in developer tools > states |
-|use_resume|No|`false`|Use `use_resume: false` if you don't have the Google Home Resume script. Don't set this setting when you do want to use it, but set it in the script call instead if you need it. Default is `true`.
+These settings are at the top of the package file, under `voice_settings: &voice_settings`. Always keep that line.
+
+|Setting|Required|Example|Description|
+|---|---|---|---|
+|`check_for_title`|Yes|`White noise`|The `media_title` of the ambient sound, exactly as shown in Developer Tools > States. It depends on the language of your Google Home.|
+|`use_resume`|No|`true`|Use the Google Home Resume script to resume the speaker afterwards. Default is `true`. Can be overruled per call.|
 
 ___
 
 # How to use the script
 
-To use the script you will need to provide the `action` to be performed. Like the Google Home Resume script only service calls are working. In case no service calls are entered the script will stop (it will only stop the ambient sound, but not resume the previous stream).
-There is no need to provide the `target`, it will be added by the Google Home Voice script, based on the ambient sound playing.
-In case you need to change the volume (eg for TTS) you can use the `volume` variable.
+## Fields
 
-*Example*
-Let's say you have the Waze and proximity integrations set up, and want to send out a TTS message with the ETA.
+|Field|Required|Description|
+|---|---|---|
+|`action`|Yes|The actions to perform on the speaker. Only items which call an action (start with `action:` or the old `service:`) are performed. If none are given, the script only stops the ambient sound and stops.|
+|`volume`|No|The volume to set on the speaker, between `0` and `1`, or between `1` and `100` (percent). It is set right after the actions are started. With `use_resume`, the original volume is restored afterwards.|
+|`target_conversion`|No|Send the actions to other speakers than the one which heard the command. A dictionary where the key is the speaker which heard the command, and the value the speaker (or list of speakers) to use instead. For example to use the speaker group when you talk to one of its members.|
+|`use_resume`|No|Set to `false` to only perform the actions, without resuming. Overrules the `use_resume` setting.|
+|`target_variable`|No|Set to `true` to pass the speaker to your actions. When an action calls a script, the variable `voice_target` (the `entity_id` of the speaker) is added to it, so that script can use it. With `use_resume`, the speaker is also added to `extra` of each action, so it is resumed afterwards.|
 
-The script will then be something like this:
+You don't need to give a `target` in the actions. Actions without a `target` are sent to the speaker which heard the command. Actions with a `target` keep that target.
+
+The options under `extra` (like `wait` and `screen_tts`) of the [Google Home Resume script](google_home_resume.md#options-per-action-extra) also work when `use_resume` is enabled.
+
+## Example
+
+You have the Waze Travel Time integration set up, and want the speaker you talk to to tell when you'll be home. This script is started by a Google Home routine:
+
 ```yaml
 eta_thefes:
   alias: "ETA TheFes"
@@ -87,35 +85,30 @@ eta_thefes:
   sequence:
     - variables:
         message: >
-          {%- set eta = (as_timestamp(now()) + 60 * states ('sensor.thefes_home') | float(0) | timestamp_custom('%H:%M') %}
+          {%- set minutes = states('sensor.thefes_to_home') | float(0) %}
+          {%- set eta = (now() + timedelta(minutes=minutes)).strftime('%H:%M') %}
           If TheFes leaves now, he will be home at {{ eta }}.
-    - alias: "TTS for speaker voice command"
+    - alias: "TTS on the speaker which heard the voice command"
       action: script.google_home_voice
       data:
         target_conversion:
-          media_player.kitchen_hub: media_player.livinghome_group
+          media_player.kitchen_hub: media_player.living_room_group
         use_resume: true
+        volume: 35
         action:
           - alias: "Send TTS message"
             action: tts.google_cloud_say
             data:
               message: "{{ message }}"
-        volume: 35
 ```
-Variables in service call for the script:
 
-|Variable|Required|Description|
-| --- | --- | --- |
-|action|Yes|The title of the ambient sound as shown in developer tools > states |
-|target_conversion|No|A list dictonary with target replacements when you send the voice command|
-|use_resume|No|Set to `false` in case you don't want to use the Google Home Resume script, and just want to send the actions|
-|target_variable|No|If set to `true` the entity_id of the Google Home will be added as the variable `voice_target` so it can be used in scripts, and added under `extra` so the Google Home Resume script will resume it.
+When you ask the kitchen speaker, the message is sent to the living room speaker group, because of `target_conversion`. On any other speaker, it is sent to that speaker.
 
 ___
 
-# Questions/issues/bugs/feature requests?
+# Questions, issues, bugs and feature requests
 
-Please follow the [instructions](../readme.md/#questionsissuesbugsfeature-requests) to reach out to me.
+Please follow the [instructions](../readme.md#questions-issues-bugs-and-feature-requests) to reach out to me.
 
 ___
 

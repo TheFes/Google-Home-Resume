@@ -7,7 +7,7 @@
 
 #### 🔴 BREAKING
 
-* Integrated into the Google Home Resume package, update according to the [instructions](../../readme.md#setup-instructions)
+* Integrated into the Google Home Resume package, update according to the [instructions](../../readme.md#updating)
 
 #### 🌟 Improvements
 
