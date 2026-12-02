@@ -10,10 +10,11 @@ homeassistant/helpers/template.py:
   - globals: now(), as_timestamp(), states (callable, iterable, states.domain,
     states['entity_id']), state_attr(), is_state(), is_state_attr(),
     has_value(), expand(), integration_entities(), area_entities(),
-    device_entities(), device_attr(), config_entry_id(), iif()
+    device_entities(), device_attr(), config_entry_id(), iif(), timedelta(),
+    as_timedelta()
   - filters: expand, area_entities, device_entities, config_entry_id,
     state_attr, is_state, has_value, iif, bool, round (forgiving_round),
-    is_number, as_timestamp, from_json, to_json
+    is_number, as_timestamp, as_timedelta, from_json, to_json
   - tests:   match, search, is_state, has_value, is_number, list, string
   - jinja2 extensions: do, loopcontrols
 
@@ -343,6 +344,29 @@ def _as_timestamp(value, default=_SENTINEL):
         return default
 
 
+_DURATION = re.compile(
+    r"^(?:(?P<days>-?\d+) (days?, )?)?"
+    r"(?P<sign>-?)"
+    r"((?:(?P<hours>\d+):)(?=\d+:\d+))?"
+    r"(?:(?P<minutes>\d+):)?"
+    r"(?P<seconds>\d+)(?:[.,](?P<microseconds>\d{1,6})\d{0,6})?$"
+)
+
+
+def _as_timedelta(value):
+    """homeassistant.util.dt.parse_duration (Django's standard duration format), None if it can't be parsed."""
+    match = _DURATION.match(str(value))
+    if not match:
+        return None
+    kw = match.groupdict()
+    sign = -1 if kw.pop("sign", "+") == "-" else 1
+    if kw.get("microseconds"):
+        kw["microseconds"] = kw["microseconds"].ljust(6, "0")
+    days = timedelta(float(kw.pop("days", 0) or 0))
+    parts = {k: float(v) for k, v in kw.items() if v is not None and k in ("hours", "minutes", "seconds", "microseconds")}
+    return days + sign * timedelta(**parts)
+
+
 def _regex_match(value, pattern="") -> bool:
     if not isinstance(value, str):
         value = str(value)
@@ -420,6 +444,7 @@ def make_env() -> jinja2.Environment:
         config_entry_id=_config_entry_id,
         iif=_iif,
         timedelta=timedelta,
+        as_timedelta=_as_timedelta,
     )
     env.filters.update(
         expand=_expand,
@@ -434,6 +459,7 @@ def make_env() -> jinja2.Environment:
         round=_ha_round,
         is_number=_is_number,
         as_timestamp=_as_timestamp,
+        as_timedelta=_as_timedelta,
         from_json=json.loads,
         to_json=lambda value: json.dumps(value),
     )
