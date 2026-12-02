@@ -61,31 +61,17 @@ ___
 
 ## Latest version
 
-### 2026.12.0
-
-#### 🚨 BREAKING
-
-* Spotify resume now requires [Spotcast](https://github.com/Mincka/spotcast) version 6 or newer, the maintained fork by [Mincka](https://github.com/Mincka). The old Spotcast repository is no longer maintained, and support for older Spotcast versions (`spotcast.start`) is removed. See [Spotify resume](#spotify-resume) for the setup.
-* The `primary_spotcast` setting is removed, the account playing on a speaker is now detected automatically. You can remove it from your settings.
-* Home Assistant 2024.10 or newer is required (Spotify resume needs the version Spotcast requires).
-
-#### 🌟 IMPROVEMENTS
-
-* The Spotify account playing on a speaker is detected using the Spotify Connect devices of Spotcast. This now also works for the Google Home Voice script, the Google Home Event script and the automation.
-* Spotify data is refreshed by updating the Spotcast entities, instead of reloading Spotcast.
-* Speakers are also matched to Spotify Connect devices on the device name, and the matching is case insensitive, so the entity name in Home Assistant no longer needs to match the name in the Google Home app ([#23](https://github.com/TheFes/Google-Home-Resume/issues/23)).
-* Use `action`, `triggers`, `conditions` and `actions` everywhere in the package.
-* Added tests for the templates in the package, which run on every change in this repository.
+### 2026.12.1
 
 #### 🐛 BUG FIXES
 
-* Speakers which were already being resumed by another run of the script were not detected, so the second run could store and resume the TTS message of the first run.
-* `resume_this_action: false` had no effect.
-* The resume of one speaker could remove all other speakers from the group of entities which should not be resumed.
-* Speakers which became `unavailable` after a `wait` action were not seen as finished.
-* The Google Home Voice script failed for actions using `action:` instead of `service:` with `use_resume: false` and `target_variable`.
-* The automation stopped working if all settings were removed from the package.
-* The automation could wait forever if the speaker never became idle before setting the announcement volume.
+* `max_runtime` had no effect. It now limits how long the script waits for a speaker to finish the interruption. If that takes longer, the speaker is not resumed and a warning is logged, so it can't stay stuck as "being resumed" ([#30](https://github.com/TheFes/Google-Home-Resume/pull/30)).
+* `resume_volume` of the Google Home Event script had no effect. The speakers are now resumed with this volume ([#30](https://github.com/TheFes/Google-Home-Resume/pull/30)).
+
+#### 📖 DOCUMENTATION
+
+* The documentation is reviewed and rewritten to match the package, with clearer installation and update steps ([#29](https://github.com/TheFes/Google-Home-Resume/pull/29)).
+* Added a [reference for AI assistants](docs/llm_reference.md) and [`llms.txt`](llms.txt) ([#29](https://github.com/TheFes/Google-Home-Resume/pull/29)).
 
 ### Previous versions
 
@@ -130,7 +116,7 @@ The package file has two parts, separated by this line:
 #### TO UPDATE TO A NEW VERSION, REPLACE EVERYTHING BELOW THIS LINE ####
 ```
 
-1. Read the [latest version](#latest-version) notes for breaking changes, and change your settings if needed.
+1. Read the [latest version](#latest-version) notes for breaking changes, and change your settings if needed. Skipped versions? Also check the [previous versions](#previous-versions), 2026.12.0 has breaking changes for Spotify.
 1. Keep everything above that line (your settings).
 1. Replace everything below that line with the same part of the [new package file](https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/google_home_resume.yaml).
 1. Restart Home Assistant. If only the scripts or the automation changed, reloading Scripts, Automations and Template entities in Developer Tools > YAML is enough.

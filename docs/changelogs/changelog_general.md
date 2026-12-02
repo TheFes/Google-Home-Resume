@@ -3,6 +3,32 @@
 * General changes for the [Google Home Resume package](../../google_home_resume.yaml)
 * More information [here](../../readme.md)
 
+### Version 2026.12.0
+
+#### 🚨 Breaking
+
+* Spotify resume now requires [Spotcast](https://github.com/Mincka/spotcast) version 6 or newer, the maintained fork by [Mincka](https://github.com/Mincka). The old Spotcast repository is no longer maintained, and support for older Spotcast versions (`spotcast.start`) is removed. See [Spotify resume](../../readme.md#spotify-resume) for the setup.
+* The `primary_spotcast` setting is removed, the account playing on a speaker is now detected automatically. You can remove it from your settings.
+* Home Assistant 2024.10 or newer is required (Spotify resume needs the version Spotcast requires).
+
+#### 🌟 Improvements
+
+* The Spotify account playing on a speaker is detected using the Spotify Connect devices of Spotcast. This now also works for the Google Home Voice script, the Google Home Event script and the automation.
+* Spotify data is refreshed by updating the Spotcast entities, instead of reloading Spotcast.
+* Speakers are also matched to Spotify Connect devices on the device name, and the matching is case insensitive, so the entity name in Home Assistant no longer needs to match the name in the Google Home app ([#23](https://github.com/TheFes/Google-Home-Resume/issues/23)).
+* Use `action`, `triggers`, `conditions` and `actions` everywhere in the package.
+* Added tests for the templates in the package, which run on every change in this repository.
+
+#### 🐛 Bug fixes
+
+* Speakers which were already being resumed by another run of the script were not detected, so the second run could store and resume the TTS message of the first run.
+* `resume_this_action: false` had no effect.
+* The resume of one speaker could remove all other speakers from the group of entities which should not be resumed.
+* Speakers which became `unavailable` after a `wait` action were not seen as finished.
+* The Google Home Voice script failed for actions using `action:` instead of `service:` with `use_resume: false` and `target_variable`.
+* The automation stopped working if all settings were removed from the package.
+* The automation could wait forever if the speaker never became idle before setting the announcement volume.
+
 ### Version 2024.9.0
 
 #### 🌟 Improvements
