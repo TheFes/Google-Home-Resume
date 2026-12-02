@@ -1,1 +1,3 @@
 zz_test
+__pycache__/
+.pytest_cache/
