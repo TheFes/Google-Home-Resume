@@ -172,15 +172,19 @@ script:
           ytube_music_entities: >
             {{ integration_entities('ytube_music_player') | select('match', '^media_player.') | list }}
           resume_active: >
-            {{ expand(integration_entities('group'))
-                | selectattr('entity_id', 'search', 'group.resume_active_ghresume')
+            {#- expand() would return the members instead of the groups, so use states.group -#}
+            {{ states.group
+                | selectattr('entity_id', 'search', '^group\\.resume_active_ghresume_')
+                | selectattr('attributes.entity_id', 'defined')
                 | map(attribute='attributes.entity_id')
                 | map('list')
                 | sum(start=[])
             }}
           resume_action_false: >
-            {{ expand(integration_entities('group'))
-                | selectattr('entity_id', 'search', 'group.resume_action_false_ghresume')
+            {#- expand() would return the members instead of the groups, so use states.group -#}
+            {{ states.group
+                | selectattr('entity_id', 'search', '^group\\.resume_action_false_ghresume_')
+                | selectattr('attributes.entity_id', 'defined')
                 | map(attribute='attributes.entity_id')
                 | map('list')
                 | sum(start=[])
@@ -410,7 +414,7 @@ script:
             %}
             {# combine it all to determine which entities should be resumed #}
               {{ (checklist_playing + groups_playing + members_playing)
-                                                  | reject('in', members_reject + resume_active)
+                                                  | reject('in', members_reject + resume_active + resume_action_false)
                                                   | unique
                                                   | list
               }}
@@ -446,7 +450,7 @@ script:
             {%- set members = speaker_groups.items() | selectattr('0', 'in', target) | map(attribute='1') | sum(start=[]) %}
             {{ target + members }}
       - alias: "Create group for resume_this_action setting"
-        if: "{{ iif(resume_this_action is defined and resume_this_action,false,true) }}"
+        if: "{{ resume_this_action is defined and not (resume_this_action | bool(true)) }}"
         then:
           - alias: "Create group entities with resume_this_action to false"
             action: group.set
