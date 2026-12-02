@@ -90,6 +90,33 @@ def test_speaker_renamed_in_home_assistant_is_matched_on_device_name():
     assert player(resume_variables(), KITCHEN)["spotcast"] == "01JANEENTRY"
 
 
+@pytest.mark.parametrize(
+    ("entity_name", "device_name", "spotify_name"),
+    [
+        # issue #23: only the case differs between Home Assistant and the Google Home app
+        ("Living Room speaker", "Living Room speaker", "Living room speaker"),
+        ("Living room speaker", "Living Room Speaker", "LIVING ROOM SPEAKER"),
+        # entity renamed in Home Assistant, device name from the speaker itself
+        ("Woonkamer", "Living room speaker", "Living room speaker"),
+    ],
+)
+def test_matching_is_case_insensitive(entity_name, device_name, spotify_name):
+    spotify_playing(LIVING, name=entity_name, device_name=device_name)
+    add_spotcast_account("jane", "01JANEENTRY")
+    add_spotcast_account("john", "01JOHNENTRY", default=True)
+    add_spotcast_device(spotify_name, "jane", "01JANEENTRY", active=True)
+    assert player(resume_variables(), LIVING)["spotcast"] == "01JANEENTRY"
+
+
+def test_spotify_connect_device_without_name_is_ignored():
+    spotify_playing(KITCHEN)
+    add_spotcast_account("jane", "01JANEENTRY")
+    add_spotcast_account("john", "01JOHNENTRY", default=True)
+    device = add_spotcast_device("Kitchen Hub", "jane", "01JANEENTRY", active=True)
+    del device.attributes["name"]
+    assert resume_variables()["spotcast_active"] == []
+
+
 def test_unknown_spotify_connect_device_falls_back_to_default():
     spotify_playing(KITCHEN)
     add_spotcast_account("jane", "01JANEENTRY")

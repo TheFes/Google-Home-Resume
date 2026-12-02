@@ -66,7 +66,7 @@ ___
 
 * The Spotify account playing on a speaker is detected using the Spotify Connect devices of Spotcast. This now also works for the Google Home Voice script, the Google Home Event script and the automation.
 * Spotify data is refreshed by updating the Spotcast entities, instead of reloading Spotcast.
-* Speakers are also matched to Spotify Connect devices on the device name, so the entity name in Home Assistant no longer needs to match the name in the Google Home app.
+* Speakers are also matched to Spotify Connect devices on the device name, and the matching is case insensitive, so the entity name in Home Assistant no longer needs to match the name in the Google Home app ([#23](https://github.com/TheFes/Google-Home-Resume/issues/23)).
 * Use `action`, `triggers`, `conditions` and `actions` everywhere in the package.
 * Added tests for the templates in the package, which run on every change in this repository.
 
@@ -212,7 +212,7 @@ For the Google Home Voice script there are 2 specific settings, these are descri
 
 * Add each Spotify account as a separate Spotcast entry, and make one of them the default account in Spotcast.
 * Spotcast creates a media player for each Spotify Connect device it finds for an account (like `media_player.kitchen_hub_john_doe_spotcast`). The device which is playing for an account has the state `on`. The script uses these media players to determine which account is playing on which speaker, and resumes the speaker using that account.
-* A Spotify Connect device is linked to a speaker by name. The name of the Spotify Connect device (the name in the Google Home app) should match the name of the cast media player or the name of its device in Home Assistant.
+* A Spotify Connect device is linked to a speaker by name. The name of the Spotify Connect device (the name in the Google Home app) is compared, case insensitive, to the name of the cast media player and the name of its device in Home Assistant. The device name comes from the speaker itself, so renaming the entity or device in Home Assistant is no problem.
 * If no account can be determined, the default Spotcast account is used.
 * When more than one account is set up, the script refreshes the Spotcast entities just before the state of the speakers is stored.
 

@@ -159,12 +159,12 @@ script:
           speaker_group_list: "{{ speaker_groups.keys() | list }}"
           cast_entities: "{{ integration_entities('cast') }}"
           spotcast_active: &spotcast_active >
-            {#- Spotify Connect devices from Spotcast which are active (state on), linked to the cast entity with the same name -#}
+            {#- Spotify Connect devices from Spotcast which are active (state on), linked to the cast entity with the same name (case insensitive) -#}
             {%- set ns = namespace(active=[]) %}
             {%- set cast_players = expand(cast_entities) %}
             {%- for e in integration_entities('spotcast') | select('match', 'media_player[.]') | select('is_state', 'on') %}
-              {%- set name = state_attr(e, 'name') %}
-              {%- for player in cast_players if name and name in [player.name, device_attr(player.entity_id, 'name')] %}
+              {%- set name = (state_attr(e, 'name') or '') | lower %}
+              {%- for player in cast_players if name and name in [player.name | lower, (device_attr(player.entity_id, 'name') or '') | lower] %}
                 {%- set ns.active = ns.active + [dict(entity=player.entity_id, account=config_entry_id(e))] %}
               {%- endfor %}
             {%- endfor %}
