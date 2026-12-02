@@ -86,7 +86,7 @@ script:
     sequence:
       - alias: "Version number"
         variables: &version
-          version: &ver 2025.5.0
+          version: &ver 2026.12.0
           settings: "{{ settings | default({}, true) }}"
       - alias: "Failsafe to remove all groups if the script was not running"
         if: >
