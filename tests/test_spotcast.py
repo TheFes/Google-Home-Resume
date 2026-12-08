@@ -7,6 +7,7 @@ from .conftest import (
     SCRIPTS,
     SETTINGS,
     add_cast,
+    add_entity,
     add_spotcast_account,
     add_spotcast_device,
     base_variables,
@@ -45,6 +46,21 @@ def player(values, entity_id):
 # ---------------------------------------------------------------------------
 # account detection
 # ---------------------------------------------------------------------------
+
+def test_cast_audio_is_matched_from_active_account_devices_sensor():
+    spotify_playing(KITCHEN, name='Renamed', device_name='Kitchen Hub')
+    add_spotcast_account('john', '01JOHNENTRY', default=True)
+    add_spotcast_account('jane', '01JANEENTRY')
+    add_entity('sensor.spotcast_jane_spotify_devices', '1', integration='spotcast', config_entry='01JANEENTRY', devices=[{'name': 'kitchen hub', 'type': 'CastAudio', 'is_active': True}])
+    assert player(resume_variables(), KITCHEN)['spotcast'] == '01JANEENTRY'
+
+def test_inactive_and_unavailable_account_devices_are_ignored():
+    spotify_playing(KITCHEN)
+    add_spotcast_account('john', '01JOHNENTRY', default=True)
+    add_spotcast_account('jane', '01JANEENTRY')
+    add_entity('sensor.spotcast_jane_spotify_devices', '1', integration='spotcast', config_entry='01JANEENTRY', devices=[{'name': 'Kitchen Hub', 'is_active': False}])
+    add_entity('sensor.spotcast_john_spotify_devices', 'unavailable', integration='spotcast', config_entry='01JOHNENTRY', devices=[{'name': 'Kitchen Hub', 'is_active': True}])
+    assert resume_variables()['spotcast_active'] == []
 
 
 @pytest.mark.usefixtures("no_undefined")
