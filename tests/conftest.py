@@ -139,6 +139,17 @@ def add_spotcast_device(spotify_name: str, account: str, entry_id: str, active: 
     )
 
 
+def add_spotcast_devices_sensor(account: str, entry_id: str, devices: list, state=None) -> State:
+    """Add the Spotify Devices sensor of a Spotcast account, its state is the number of devices."""
+    return add_entity(
+        f"sensor.spotcast_{account}_spotify_devices",
+        len(devices) if state is None else state,
+        integration="spotcast",
+        config_entry=entry_id,
+        devices=devices,
+    )
+
+
 def add_spotcast_account(account: str, entry_id: str, default: bool = False) -> None:
     """Add the profile sensor and default account binary sensor of a Spotcast account."""
     add_entity(f"sensor.spotcast_{account}_spotify_profile", "ok", integration="spotcast", config_entry=entry_id, id=account, entry_id=entry_id)

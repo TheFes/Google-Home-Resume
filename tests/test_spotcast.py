@@ -10,6 +10,7 @@ from .conftest import (
     add_entity,
     add_spotcast_account,
     add_spotcast_device,
+    add_spotcast_devices_sensor,
     base_variables,
     find_step,
     render_complex,
@@ -47,20 +48,47 @@ def player(values, entity_id):
 # account detection
 # ---------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("no_undefined")
 def test_cast_audio_is_matched_from_active_account_devices_sensor():
-    spotify_playing(KITCHEN, name='Renamed', device_name='Kitchen Hub')
-    add_spotcast_account('john', '01JOHNENTRY', default=True)
-    add_spotcast_account('jane', '01JANEENTRY')
-    add_entity('sensor.spotcast_jane_spotify_devices', '1', integration='spotcast', config_entry='01JANEENTRY', devices=[{'name': 'kitchen hub', 'type': 'CastAudio', 'is_active': True}])
-    assert player(resume_variables(), KITCHEN)['spotcast'] == '01JANEENTRY'
+    """Spotcast creates no media player for CastAudio devices, the devices sensor is used instead."""
+    spotify_playing(KITCHEN, name="Renamed", device_name="Kitchen Hub")
+    add_spotcast_account("john", "01JOHNENTRY", default=True)
+    add_spotcast_account("jane", "01JANEENTRY")
+    add_spotcast_devices_sensor("jane", "01JANEENTRY", [{"name": "kitchen hub", "type": "CastAudio", "is_active": True}])
+    assert player(resume_variables(), KITCHEN)["spotcast"] == "01JANEENTRY"
 
+
+@pytest.mark.usefixtures("no_undefined")
 def test_inactive_and_unavailable_account_devices_are_ignored():
     spotify_playing(KITCHEN)
-    add_spotcast_account('john', '01JOHNENTRY', default=True)
-    add_spotcast_account('jane', '01JANEENTRY')
-    add_entity('sensor.spotcast_jane_spotify_devices', '1', integration='spotcast', config_entry='01JANEENTRY', devices=[{'name': 'Kitchen Hub', 'is_active': False}])
-    add_entity('sensor.spotcast_john_spotify_devices', 'unavailable', integration='spotcast', config_entry='01JOHNENTRY', devices=[{'name': 'Kitchen Hub', 'is_active': True}])
-    assert resume_variables()['spotcast_active'] == []
+    add_spotcast_account("john", "01JOHNENTRY", default=True)
+    add_spotcast_account("jane", "01JANEENTRY")
+    add_spotcast_devices_sensor("jane", "01JANEENTRY", [{"name": "Kitchen Hub", "is_active": False}])
+    add_spotcast_devices_sensor("john", "01JOHNENTRY", [{"name": "Kitchen Hub", "is_active": True}], state="unavailable")
+    assert resume_variables()["spotcast_active"] == []
+
+
+@pytest.mark.usefixtures("no_undefined")
+def test_media_player_match_is_used_before_devices_sensor():
+    """A speaker found both as a Spotcast media player and in a devices sensor uses the media player account."""
+    spotify_playing(KITCHEN)
+    add_spotcast_account("john", "01JOHNENTRY", default=True)
+    add_spotcast_account("jane", "01JANEENTRY")
+    add_spotcast_device("Kitchen Hub", "jane", "01JANEENTRY", active=True)
+    add_spotcast_devices_sensor("john", "01JOHNENTRY", [{"name": "Kitchen Hub", "type": "Speaker", "is_active": True}])
+    values = resume_variables()
+    assert values["spotcast_active"][0] == {"entity": KITCHEN, "account": "01JANEENTRY"}
+    assert player(values, KITCHEN)["spotcast"] == "01JANEENTRY"
+
+
+@pytest.mark.usefixtures("no_undefined")
+def test_devices_sensor_with_missing_or_malformed_devices():
+    spotify_playing(KITCHEN)
+    add_spotcast_account("john", "01JOHNENTRY", default=True)
+    add_spotcast_account("jane", "01JANEENTRY")
+    add_spotcast_devices_sensor("jane", "01JANEENTRY", ["Kitchen Hub", {"is_active": True}, {"name": None, "is_active": True}])
+    add_entity("sensor.spotcast_john_spotify_devices", "0", integration="spotcast", config_entry="01JOHNENTRY")
+    assert resume_variables()["spotcast_active"] == []
 
 
 @pytest.mark.usefixtures("no_undefined")
