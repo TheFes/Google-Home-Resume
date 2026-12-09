@@ -356,7 +356,7 @@ data:
 |Volume is not changed for an action calling a script|Add the speaker to `extra` (`entity_id`, `device_id` or `area_id`).|
 |Volume error|`extra: volume` above `1` in `script.google_home_resume`. Use `0`–`1`.|
 |Resume never happens, script keeps running|`wait: true` on the last action, or a speaker never becomes `idle`.|
-|Wrong or no Spotify resume|Old Spotcast (needs 6+ from Mincka/spotcast), Spotify Connect device name doesn't match the speaker or device name, or the default Spotcast account was used because the account could not be determined.|
+|Wrong or no Spotify resume|Old Spotcast (needs 6+ from Mincka/spotcast), Spotify Connect device name doesn't match the speaker or device name (for devices without a Spotcast media player, check the `devices` attribute of the Spotify Devices sensor), or the default Spotcast account was used because the account could not be determined.|
 |Speaker group not resumed|Group from the Google Home app not listed in `speaker_groups`, or the group was created on the fly in the Google Home app (not supported).|
 |`screen_tts` shows no picture|`dummy_player` not set or not TTS capable, the target has no screen, or `picture_url` is not a full `http(s)` URL.|
 |Automation didn't resume|`enable_automation: false` (the example settings in the package), `play_media` without `announce: true`, or the speaker was already handled by a running script.|

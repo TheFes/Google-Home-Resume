@@ -167,19 +167,21 @@ script:
             {#- Spotify Connect devices from Spotcast which are active (state on), linked to the cast entity with the same name (case insensitive) -#}
             {%- set ns = namespace(active=[]) %}
             {%- set cast_players = expand(cast_entities) %}
-            {# CastAudio devices are reported by account sensors but have no Spotcast media player. #}
+            {%- for e in integration_entities('spotcast') | select('match', 'media_player[.]') | select('is_state', 'on') %}
+              {%- set name = (state_attr(e, 'name') or '') | lower %}
+              {%- for player in cast_players if name and name in [player.name | lower, (device_attr(player.entity_id, 'name') or '') | lower] %}
+                {%- set ns.active = ns.active + [dict(entity=player.entity_id, account=config_entry_id(e))] %}
+              {%- endfor %}
+            {%- endfor %}
+            {#- Active devices in the Spotify Devices sensor of each account. This covers devices without a Spotcast media player:
+                Spotcast creates none for devices of the type CastAudio, or for devices excluded by its device filter.
+                These are added after the media players, so a match on a media player is used first. -#}
             {%- for sensor in integration_entities('spotcast') | select('match', '^sensor[.].*_spotify_devices$') | select('has_value') %}
               {%- for device in state_attr(sensor, 'devices') | default([], true) if device is mapping and device.get('is_active', false) %}
                 {%- set name = (device.get('name') or '') | lower %}
                 {%- for player in cast_players if name and name in [player.name | lower, (device_attr(player.entity_id, 'name') or '') | lower] %}
                   {%- set ns.active = ns.active + [dict(entity=player.entity_id, account=config_entry_id(sensor))] %}
                 {%- endfor %}
-              {%- endfor %}
-            {%- endfor %}
-            {%- for e in integration_entities('spotcast') | select('match', 'media_player[.]') | select('is_state', 'on') %}
-              {%- set name = (state_attr(e, 'name') or '') | lower %}
-              {%- for player in cast_players if name and name in [player.name | lower, (device_attr(player.entity_id, 'name') or '') | lower] %}
-                {%- set ns.active = ns.active + [dict(entity=player.entity_id, account=config_entry_id(e))] %}
               {%- endfor %}
             {%- endfor %}
             {{ ns.active }}

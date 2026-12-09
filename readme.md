@@ -188,6 +188,7 @@ The script uses `spotcast.transfer_playback` to continue the playback on the spe
 
 * Add each Spotify account as a separate Spotcast entry, and make one of them the default account in Spotcast.
 * Spotcast creates a media player for each Spotify Connect device of an account (like `media_player.kitchen_hub_john_doe_spotcast`). The device which is playing for an account has the state `on`. The script uses these media players to find out which account is playing on which speaker, and resumes the speaker using that account.
+* Spotcast doesn't create a media player for every device, for example not for devices of the type `CastAudio`, or for devices excluded by its device filter. For those, the script uses the `devices` attribute of the Spotify Devices sensor of each account (like `sensor.spotcast_john_doe_spotify_devices`). If a speaker is found in both, the media player is used.
 * A Spotify Connect device is linked to a speaker by name: the name of the Spotify Connect device (the name in the Google Home app) is compared, case insensitive, to the name of the cast `media_player` and the name of its device in Home Assistant. The device name comes from the speaker itself, so renaming the entity or device in Home Assistant is no problem.
 * If no account can be found, the default Spotcast account is used.
 * Just before the state of the speakers is stored, the script refreshes the Spotcast entities.
