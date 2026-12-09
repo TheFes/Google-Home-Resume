@@ -1,6 +1,6 @@
 # Google Home Resume
 
-> A Home Assistant package (one YAML file, not an integration or blueprint) that performs actions like TTS or playing a sound on Google Cast devices, and then resumes what was playing (web streams/TuneIn, Spotify via Spotcast 6+, YouTube Music player, YouTube and BBC on displays) and restores the volume. It also contains a script that replies on the Google Home speaker that heard a voice command, and a script that stores speaker states to resume them later. Current version: 2026.12.1, requires Home Assistant 2024.10 or newer.
+> A Home Assistant package (one YAML file, not an integration or blueprint) that performs actions like TTS or playing a sound on Google Cast devices, and then resumes what was playing (web streams/TuneIn, Spotify via Spotcast 6+, YouTube Music player, YouTube and BBC on displays) and restores the volume. It also contains a script that replies on the Google Home speaker that heard a voice command, and a script that stores speaker states to resume them later. Current version: 2026.12.2, requires Home Assistant 2024.10 or newer.
 
 Key facts for assistants:
 

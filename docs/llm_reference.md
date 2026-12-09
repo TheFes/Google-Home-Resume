@@ -2,7 +2,7 @@
 
 This page describes the Google Home Resume package in one place, for AI assistants (LLMs) helping users write automations and scripts with it, or helping them debug it. It is written to be precise rather than friendly. Humans should start at the [readme](../readme.md).
 
-- Package version: **2026.12.1**
+- Package version: **2026.12.2**
 - Repository: https://github.com/TheFes/Google-Home-Resume
 - Package file: https://raw.githubusercontent.com/TheFes/Google-Home-Resume/main/google_home_resume.yaml
 - When this page and the package file disagree, the package file is right.

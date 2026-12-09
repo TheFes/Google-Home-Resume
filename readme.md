@@ -61,17 +61,11 @@ ___
 
 ## Latest version
 
-### 2026.12.1
+### 2026.12.2
 
 #### 🐛 BUG FIXES
 
-* `max_runtime` had no effect. It now limits how long the script waits for a speaker to finish the interruption. If that takes longer, the speaker is not resumed and a warning is logged, so it can't stay stuck as "being resumed" ([#30](https://github.com/TheFes/Google-Home-Resume/pull/30)).
-* `resume_volume` of the Google Home Event script had no effect. The speakers are now resumed with this volume ([#30](https://github.com/TheFes/Google-Home-Resume/pull/30)).
-
-#### 📖 DOCUMENTATION
-
-* The documentation is reviewed and rewritten to match the package, with clearer installation and update steps ([#29](https://github.com/TheFes/Google-Home-Resume/pull/29)).
-* Added a [reference for AI assistants](docs/llm_reference.md) and [`llms.txt`](llms.txt) ([#29](https://github.com/TheFes/Google-Home-Resume/pull/29)).
+* The Spotify account playing on a speaker is now also detected for speakers which have no Spotcast media player, like devices of the type `CastAudio` or devices excluded by the device filter of Spotcast. Before, these were always resumed with the default Spotcast account. The Spotify Devices sensor of each account is used for these speakers ([#32](https://github.com/TheFes/Google-Home-Resume/pull/32) by [@s0ftice](https://github.com/s0ftice), [#33](https://github.com/TheFes/Google-Home-Resume/pull/33)).
 
 ### Previous versions
 
