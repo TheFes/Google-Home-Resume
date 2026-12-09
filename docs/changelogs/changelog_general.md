@@ -3,6 +3,18 @@
 * General changes for the [Google Home Resume package](../../google_home_resume.yaml)
 * More information [here](../../readme.md)
 
+### Version 2026.12.1
+
+#### 🐛 Bug fixes
+
+* `max_runtime` had no effect. It now limits how long the script waits for a speaker to finish the interruption. If that takes longer, the speaker is not resumed and a warning is logged, so it can't stay stuck as "being resumed" ([#30](https://github.com/TheFes/Google-Home-Resume/pull/30)).
+* `resume_volume` of the Google Home Event script had no effect. The speakers are now resumed with this volume ([#30](https://github.com/TheFes/Google-Home-Resume/pull/30)).
+
+#### 📖 Documentation
+
+* The documentation is reviewed and rewritten to match the package, with clearer installation and update steps ([#29](https://github.com/TheFes/Google-Home-Resume/pull/29)).
+* Added a [reference for AI assistants](../llm_reference.md) and [`llms.txt`](../../llms.txt) ([#29](https://github.com/TheFes/Google-Home-Resume/pull/29)).
+
 ### Version 2026.12.0
 
 #### 🚨 Breaking
